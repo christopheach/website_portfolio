@@ -50,6 +50,20 @@ export function videoAsset(name: string): VideoAsset {
   };
 }
 
+/**
+ * Turns a video URL saved in the site texts (e.g. mediaUrl("/videos/nyx.mp4")) back into a VideoAsset,
+ * adding the phone version and poster when they exist. Any other URL plays as is. Empty = no video.
+ */
+export function videoFromUrl(src: string): VideoAsset | undefined {
+  if (!src) return undefined;
+  const entries = Object.entries(manifest as Record<string, string>);
+  const key = entries.find(([, url]) => url === src)?.[0];
+  const name = key?.match(/^\/videos\/(.+)\.mp4$/)?.[1];
+  if (!name) return { src };
+  const find = (k: string) => (manifest as Record<string, string>)[k];
+  return { src, srcSmall: find(`/videos/${name}-small.mp4`), poster: find(`/videos/${name}-poster.jpg`) };
+}
+
 /** Temporary photography from picsum.photos. Seeds keep each slot's image stable. */
 const placeholder = (seed: string, width: number, height: number) =>
   `https://picsum.photos/seed/fayad-${seed}/${width}/${height}`;
@@ -90,11 +104,8 @@ export const media = {
     brandFilm: { src: placeholder("work-cafe", 800, 1000), alt: "Barista servant un café dans un café parisien" },
     tourDiary: { src: placeholder("work-tour", 800, 1000), alt: "Artiste en coulisses avant un concert" },
   },
-  why: {
-    feature: { src: placeholder("direction", 900, 1100), alt: "Direction de la pose d'un mannequin pendant un shooting" },
-  },
   about: {
-    portrait: { src: placeholder("about", 900, 900), alt: "Portrait de Fayad Aiechou" },
+    portrait: { src: "/about/portrait.jpg", alt: "Portrait de Fayad Aiechou, souriant, un appareil photo à la main, devant un fond rose" },
   },
   avatars: {
     a1: { src: placeholder("avatar-1", 160, 160), alt: "" },
@@ -110,14 +121,15 @@ export const media = {
   },
   /** Client logos for the marquee. Use transparent PNG/SVG logos when you have them. */
   clients: {
-    c1: { src: placeholder("client-1", 120, 120), alt: "Maison Lune" },
-    c2: { src: placeholder("client-2", 120, 120), alt: "Atelier Sauvage" },
-    c3: { src: placeholder("client-3", 120, 120), alt: "Café Oberkampf" },
-    c4: { src: placeholder("client-4", 120, 120), alt: "Nour Belkacem" },
-    c5: { src: placeholder("client-5", 120, 120), alt: "Studio Rive" },
-    c6: { src: placeholder("client-6", 120, 120), alt: "Lina Haddad" },
-    c7: { src: placeholder("client-7", 120, 120), alt: "Brume Records" },
-    c8: { src: placeholder("client-8", 120, 120), alt: "Théo Marchand" },
-    c9: { src: placeholder("client-9", 120, 120), alt: "Galerie Pigalle" },
+    c1: { src: "/clients/nyx.png", alt: "NYX Professional Makeup" },
+    c2: { src: "/clients/nike.png", alt: "Nike" },
+    c3: { src: "/clients/lisaa.png", alt: "LISAA" },
+    c4: { src: "/clients/galileo.png", alt: "Galileo Global Education" },
+    c5: { src: "/clients/les-secrets-de-loly.png", alt: "Les Secrets de Loly" },
+    c6: { src: "/clients/client-fleche.png", alt: "Logo client" },
+    c7: { src: "/clients/doritos.png", alt: "Doritos" },
+    c8: { src: "/clients/oakley.png", alt: "Oakley" },
+    c9: { src: "/clients/creativor.png", alt: "Creative / Creator" },
+    c10: { src: "/clients/young-famous-paris.png", alt: "Young Famous Paris" },
   },
 } as const satisfies Record<string, Record<string, MediaAsset | readonly MediaAsset[]>>;

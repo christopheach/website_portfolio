@@ -1,6 +1,6 @@
 import type { Dictionary } from "@/types/content";
-import { about, process, why } from "./about";
-import { hero, showreel } from "./hero";
+import { about, process } from "./about";
+import { featured, hero, showreel } from "./hero";
 import { booking, faq, pricing } from "./pricing";
 import { services } from "./services";
 import { footer, navigation, site, ui } from "./site";
@@ -13,9 +13,9 @@ export const fr = {
   navigation,
   hero,
   showreel,
+  featured,
   services,
   work,
-  why,
   process,
   about,
   clients,

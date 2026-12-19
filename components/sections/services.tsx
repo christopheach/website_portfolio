@@ -46,9 +46,7 @@ export function Services({ content, ui }: ServicesProps) {
     <Section
       id={content.id}
       aria-labelledby={`${content.id}-title`}
-      // Gap above the heading = gap below it (header mb-12/md:mb-14): the video block above
-      // already leaves pb-14/md:pb-20, so pull up by the difference.
-      className="-mt-2 pt-0 md:-mt-6 md:pt-0"
+      spacing="stack"
     >
       <Reveal>
         <SectionHeader>

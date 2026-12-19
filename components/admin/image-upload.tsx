@@ -7,6 +7,7 @@ import type { StoredMedia } from "@/types/project";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { uploadFile } from "@/components/admin/upload-file";
 
 type Props = {
   /** Prefix of the hidden inputs submitted with the form: `<name>Url` and `<name>FileId`. */
@@ -38,12 +39,7 @@ export function ImageUpload({ name, label, hint, defaultValue, error, shape = "p
     onUploadingChange?.(true);
     setUploadError(undefined);
     try {
-      const body = new FormData();
-      body.append("file", file);
-      const response = await fetch("/admin/api/upload", { method: "POST", body });
-      const data = (await response.json().catch(() => ({}))) as { url?: string; fileId?: string; error?: string };
-      if (!response.ok || !data.url) throw new Error(data.error ?? "L'envoi a échoué.");
-      setValue({ url: data.url, fileId: data.fileId });
+      setValue(await uploadFile(file));
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : "L'envoi a échoué.");
     } finally {

@@ -111,16 +111,18 @@ export function Hero({ content, ui }: HeroProps) {
 
           <div className="grid items-center gap-12 lg:grid-cols-[1.25fr_1fr] lg:gap-10">
             <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
-              <Badge variant="glass" size="lg" data-hero-item data-hero-fade>
-                <BadgeDot tone="primary" pulse />
-                {content.availability}
-              </Badge>
+              {content.availability && (
+                <Badge variant="glass" size="lg" data-hero-item data-hero-fade>
+                  <BadgeDot tone="primary" pulse />
+                  {content.availability}
+                </Badge>
+              )}
 
               <h1
                 id="hero-title"
                 data-hero-item
                 data-hero-title
-                className="mt-6 text-[2.45rem] leading-[1.02] font-medium tracking-[-0.045em] text-balance sm:text-5xl lg:text-[3.55rem] xl:text-[clamp(4rem,4vw,7rem)]"
+                className="mt-6 text-[2.7rem] leading-[1.02] font-medium tracking-[-0.045em] text-balance sm:text-6xl lg:text-[4.25rem] xl:text-[clamp(5rem,6vw,8rem)]"
               >
                 {content.titleLines.map((line) => (
                   <span
@@ -137,7 +139,7 @@ export function Hero({ content, ui }: HeroProps) {
               <p
                 data-hero-item
                 data-hero-fade
-                className="mt-5 max-w-md text-sm leading-relaxed whitespace-pre-line text-pretty text-muted-foreground md:text-base xl:max-w-xl xl:text-lg 2xl:max-w-2xl 2xl:text-xl"
+                className="mt-5 max-w-md text-sm leading-relaxed whitespace-pre-line text-pretty text-white md:text-base xl:max-w-xl xl:text-lg 2xl:max-w-2xl 2xl:text-xl"
               >
                 {content.description}
               </p>
@@ -152,11 +154,13 @@ export function Hero({ content, ui }: HeroProps) {
                     {content.primaryCta.label}
                   </a>
                 </Button>
-                <Button variant="secondary" asChild>
-                  <a href={content.secondaryCta.href}>
-                    {content.secondaryCta.label}
-                  </a>
-                </Button>
+                {content.secondaryCta.label && content.secondaryCta.href && (
+                  <Button variant="secondary" asChild>
+                    <a href={content.secondaryCta.href}>
+                      {content.secondaryCta.label}
+                    </a>
+                  </Button>
+                )}
               </div>
 
               <div

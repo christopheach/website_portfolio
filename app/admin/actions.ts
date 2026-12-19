@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { createSession, destroySession, isPasswordValid, requireAdmin } from "@/lib/auth";
+import { isDatabaseConfigured } from "@/lib/db";
 import { createProject, deleteProject, moveProject, toggleProjectPublished, updateProject } from "@/lib/projects";
+import { getEditableSection, resetSection, saveSection } from "@/lib/site-content";
 import { getVideoEmbed } from "@/lib/video-embed";
 import { deleteFromZiplineQuietly } from "@/lib/zipline";
 import type { ProjectKind, WorkCategory } from "@/types/content";
@@ -138,4 +140,44 @@ export async function togglePublished(id: string) {
   await toggleProjectPublished(id);
   revalidatePath("/");
   revalidatePath("/admin");
+}
+
+/* ------------------------------------------------------------------ */
+/* Site content                                                        */
+/* ------------------------------------------------------------------ */
+
+export type ContentFormState = { error?: string; savedAt?: number };
+
+export async function saveSiteContent(sectionKey: string, json: string): Promise<ContentFormState> {
+  await requireAdmin();
+  const section = getEditableSection(sectionKey);
+  if (!section) return { error: "Section inconnue." };
+  if (!isDatabaseConfigured()) return { error: "La base de données n'est pas configurée (DATABASE_URL)." };
+
+  let value: unknown;
+  try {
+    value = JSON.parse(json);
+  } catch {
+    return { error: "Contenu illisible, rechargez la page." };
+  }
+
+  try {
+    await saveSection(section.key, value);
+  } catch (error) {
+    console.error("[admin/content]", error);
+    return { error: "L'enregistrement a échoué. Réessayez." };
+  }
+
+  // "layout" also refreshes the share image (/opengraph-image) and the backoffice lists.
+  revalidatePath("/", "layout");
+  return { savedAt: Date.now() };
+}
+
+export async function resetSiteContent(sectionKey: string) {
+  await requireAdmin();
+  const section = getEditableSection(sectionKey);
+  if (!section) return;
+  await resetSection(section.key);
+  revalidatePath("/", "layout");
+  redirect(`/admin/content/${section.key}`);
 }

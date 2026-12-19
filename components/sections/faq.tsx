@@ -4,8 +4,9 @@ import { Section, SectionDescription, SectionEyebrow, SectionHeader, SectionTitl
 import { Reveal } from "@/components/motion/reveal";
 
 export function Faq({ content }: { content: FaqContent }) {
+  // Last block: half the usual gap here, half above the footer logo (pt-7/md:pt-10), so the total matches.
   return (
-    <Section id={content.id} aria-labelledby={`${content.id}-title`}>
+    <Section id={content.id} aria-labelledby={`${content.id}-title`} spacing="stack" className="pb-7 md:pb-10">
       <Reveal>
         <SectionHeader>
           <SectionEyebrow>{content.eyebrow}</SectionEyebrow>

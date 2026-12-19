@@ -4,13 +4,16 @@ import { MediaImage } from "@/components/ui/media-image";
 import { Section, SectionHeader, SectionTitle } from "@/components/ui/section";
 import { SocialIcon } from "@/components/icons/social-icons";
 import { Reveal } from "@/components/motion/reveal";
+import { Tilt } from "@/components/motion/tilt";
 
 export function About({ content, socials }: { content: AboutContent; socials: SocialLink[] }) {
   return (
-    <Section id={content.id} aria-labelledby={`${content.id}-title`}>
+    <Section id={content.id} aria-labelledby={`${content.id}-title`} spacing="stack">
       <div className="grid items-center gap-10 md:grid-cols-[minmax(0,0.9fr)_1fr] md:gap-14">
         <Reveal>
-          <MediaImage asset={content.image} aspect="square" radius="2xl" className="border" sizes="(min-width: 768px) 45vw, 92vw" />
+          <Tilt>
+            <MediaImage asset={content.image} aspect="square" radius="2xl" className="border" sizes="(min-width: 768px) 45vw, 92vw" />
+          </Tilt>
         </Reveal>
 
         <Reveal delay={0.1} className="flex flex-col items-start">
@@ -19,8 +22,8 @@ export function About({ content, socials }: { content: AboutContent; socials: So
               {content.title}
             </SectionTitle>
             <p className="text-sm font-medium text-primary">
-              {content.name}
-              <span className="text-muted-foreground">, {content.role}</span>
+              {content.name && <span>{content.name}, </span>}
+              {content.role}
             </p>
           </SectionHeader>
 

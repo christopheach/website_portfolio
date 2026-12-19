@@ -22,12 +22,10 @@ export const site = {
     "Studio Cabines",
   ],
   location: { city: "Paris", region: "Île-de-France", country: "France", countryCode: "FR" },
-  email: "hello@fayadaiechou.com",
+  email: "studiocabinesfr@gmail.com",
   socials: [
-    { platform: "instagram", label: "Instagram", href: "https://instagram.com/fayadaiechou" },
-    { platform: "youtube", label: "YouTube", href: "https://youtube.com/@fayadaiechou" },
-    { platform: "x", label: "X", href: "https://x.com/fayadaiechou" },
-    { platform: "linkedin", label: "LinkedIn", href: "https://linkedin.com/in/fayadaiechou" },
+    { platform: "instagram", label: "Instagram", href: "https://www.instagram.com/studio.cabines/" },
+    { platform: "threads", label: "Threads", href: "https://www.threads.com/@studio.cabines" },
   ],
 } satisfies SiteContent;
 
@@ -48,7 +46,6 @@ export const navigation = {
   links: [
     { label: "Projets", href: "#work" },
     { label: "Services", href: "#services" },
-    { label: "Méthode", href: "#process" },
     { label: "À propos", href: "#about" },
   ],
   cta: { label: "Réserver un appel", href: "#contact" },
@@ -59,7 +56,6 @@ export const footer = {
   links: [
     { label: "Projets", href: "#work" },
     { label: "Services", href: "#services" },
-    { label: "Tarifs", href: "#pricing" },
     { label: "Contact", href: "#contact" },
   ],
   copyright: "© {year} Studio Cabines. Tous droits réservés.",

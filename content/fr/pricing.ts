@@ -44,7 +44,7 @@ export const booking = {
     title: "Choisissez une date",
     timezone: "Heure de Paris (CET)",
     unavailableWeekdays: [0],
-    slots: ["10:00", "11:30", "14:00", "16:30", "18:00"],
+    slots: ["10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00"],
     emptyState: "Sélectionnez une date pour voir les créneaux disponibles.",
     timesLabel: "Créneaux disponibles le {date}",
     selectTimeLabel: "Choisissez un horaire",
@@ -52,6 +52,19 @@ export const booking = {
     mailSubject: "Demande d'appel : {date} à {time}",
     mailBody:
       "Bonjour,\n\nJe souhaiterais réserver un appel de 15 minutes le {date} à {time} (heure de Paris).\n\nÀ propos de mon projet :\n",
+    form: {
+      nameLabel: "Votre nom",
+      emailInputLabel: "Votre e-mail",
+      messageLabel: "Votre projet (facultatif)",
+      messagePlaceholder: "Quelques mots sur votre projet, vos dates, votre budget…",
+      sendingLabel: "Réservation en cours…",
+      successTitle: "C'est réservé !",
+      successText: "Votre appel du {date} à {time} est bien enregistré. Vous allez recevoir un e-mail de confirmation.",
+      invalidText: "Vérifiez votre nom et votre e-mail, puis réessayez.",
+      errorText: "La réservation n'a pas pu être envoyée. Réessayez, ou envoyez votre demande par e-mail :",
+      fallbackLabel: "Envoyer ma demande par e-mail",
+      newBookingLabel: "Réserver un autre créneau",
+    },
   },
 } satisfies BookingContent;
 
@@ -80,16 +93,6 @@ export const faq = {
       question: "Pouvez-vous reprendre l'identité visuelle de ma marque ?",
       answer:
         "Oui. Envoyez-moi votre charte graphique ou quelques campagnes passées : je construis une lumière et un étalonnage qui collent, ou je vous aide à définir un nouveau style.",
-    },
-    {
-      question: "À qui appartiennent les photos et les vidéos ?",
-      answer:
-        "Vous recevez les droits d'utilisation pour les canaux prévus dans le devis. Des droits étendus (print, publicité payante ou diffusion TV) peuvent être ajoutés.",
-    },
-    {
-      question: "De quoi avez-vous besoin avant le tournage ?",
-      answer:
-        "Un court brief, les références que vous aimez, et les personnes ou produits à photographier. J'en fais un moodboard et un plan à valider ensemble.",
     },
   ],
 } satisfies FaqContent;

@@ -4,7 +4,7 @@ export type Locale = "en" | "fr";
 
 export type LinkItem = { label: string; href: string };
 
-export type SocialPlatform = "instagram" | "youtube" | "x" | "linkedin";
+export type SocialPlatform = "instagram" | "threads" | "youtube" | "x" | "linkedin";
 export type SocialLink = { platform: SocialPlatform; label: string; href: string };
 
 export type SectionIntro = {
@@ -72,6 +72,18 @@ export type ShowreelContent = {
   playLabel: string;
 };
 
+export type FeaturedVideosContent = {
+  /** Full-width video panels shown under the hero. */
+  items: {
+    /** Video URL (Zipline /raw/ link). Plays muted, on a loop. */
+    videoSrc: string;
+    eyebrow: string;
+    title: string;
+    description: string;
+    cta: LinkItem;
+  }[];
+};
+
 export type ServiceMedia =
   | { type: "image"; asset: MediaAsset }
   | { type: "slideshow"; assets: readonly MediaAsset[]; /** "portrait" = 4:5 frame; default is 4:3. */ aspect?: "landscape" | "portrait" }
@@ -125,13 +137,6 @@ export type WorkContent = SectionIntro & {
   clientLabel: string;
   /** Announced while a project's video or image loads in the modal. */
   loadingLabel: string;
-};
-
-export type WhyIcon = "aperture" | "map-pin" | "timer" | "sparkles" | "camera" | "film";
-
-export type WhyContent = SectionIntro & {
-  feature: { title: string; description: string; image: MediaAsset };
-  points: { icon: WhyIcon; title: string; description: string }[];
 };
 
 export type ProcessContent = SectionIntro & {
@@ -196,6 +201,20 @@ export type BookingContent = SectionIntro & {
     /** Supports {date} and {time}. */
     mailSubject: string;
     mailBody: string;
+    /** Booking form shown once a slot is picked. {date} and {time} are replaced. */
+    form: {
+      nameLabel: string;
+      emailInputLabel: string;
+      messageLabel: string;
+      messagePlaceholder: string;
+      sendingLabel: string;
+      successTitle: string;
+      successText: string;
+      invalidText: string;
+      errorText: string;
+      fallbackLabel: string;
+      newBookingLabel: string;
+    };
   };
 };
 
@@ -217,9 +236,9 @@ export type Dictionary = {
   navigation: NavigationContent;
   hero: HeroContent;
   showreel: ShowreelContent;
+  featured: FeaturedVideosContent;
   services: ServicesContent;
   work: WorkContent;
-  why: WhyContent;
   process: ProcessContent;
   about: AboutContent;
   clients: ClientsContent;

@@ -10,6 +10,8 @@ const sectionVariants = cva("relative scroll-mt-24", {
       sm: "py-12 md:py-16",
       default: "py-20 md:py-28",
       lg: "py-24 md:py-36",
+      /** Home page: same gap below every block as between the video frames (pb-14/md:pb-20), none above. */
+      stack: "pb-14 md:pb-20",
     },
   },
   defaultVariants: { spacing: "default" },
@@ -37,7 +39,8 @@ const sectionHeaderVariants = cva("flex flex-col gap-3", {
     },
     spacing: {
       none: "",
-      default: "mb-12 md:mb-14",
+      // Same gap as between the home page blocks.
+      default: "mb-14 md:mb-20",
     },
   },
   defaultVariants: { align: "center", spacing: "default" },

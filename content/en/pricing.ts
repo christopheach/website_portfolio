@@ -44,13 +44,26 @@ export const booking = {
     title: "Choose a date",
     timezone: "Paris time (CET)",
     unavailableWeekdays: [0],
-    slots: ["10:00", "11:30", "14:00", "16:30", "18:00"],
+    slots: ["10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00"],
     emptyState: "Select a date to see available times.",
     timesLabel: "Available times on {date}",
     selectTimeLabel: "Choose a time",
     requestLabel: "Request {date} at {time}",
     mailSubject: "Call request: {date} at {time}",
     mailBody: "Hi Fayad,\n\nI'd like to book a 15-minute call on {date} at {time} (Paris time).\n\nAbout my project:\n",
+    form: {
+      nameLabel: "Your name",
+      emailInputLabel: "Your email",
+      messageLabel: "Your project (optional)",
+      messagePlaceholder: "A few words about your project, dates and budget…",
+      sendingLabel: "Booking…",
+      successTitle: "You're booked!",
+      successText: "Your call on {date} at {time} is confirmed. A confirmation email is on its way.",
+      invalidText: "Check your name and email, then try again.",
+      errorText: "The booking couldn't be sent. Try again, or send your request by email:",
+      fallbackLabel: "Send my request by email",
+      newBookingLabel: "Book another slot",
+    },
   },
 } satisfies BookingContent;
 
@@ -79,16 +92,6 @@ export const faq = {
       question: "Can you match my brand's existing look?",
       answer:
         "Yes. Send me your guidelines or a few past campaigns and I'll build lighting and a grade that fit, or help you define a new look.",
-    },
-    {
-      question: "Who owns the photos and videos?",
-      answer:
-        "You receive usage rights for the channels agreed in the quote. Extended rights for print, paid ads or broadcast can be added.",
-    },
-    {
-      question: "What do you need from me before the shoot?",
-      answer:
-        "A short brief, any references you love, and the people or products being shot. I'll turn that into a moodboard and plan for your approval.",
     },
   ],
 } satisfies FaqContent;

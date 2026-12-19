@@ -36,7 +36,7 @@ export function SiteFooter({ footer, site, ui }: SiteFooterProps) {
   );
 
   return (
-    <footer ref={scope} className="relative isolate overflow-hidden border-t pt-24 pb-8 md:pt-32">
+    <footer ref={scope} className="relative isolate overflow-hidden border-t pt-7 pb-8 md:pt-10">
       <div data-footer-glow aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-full origin-bottom">
         <Glow blur="lg" className="bottom-[-45%] left-1/2 h-[110%] w-[130%] -translate-x-1/2" />
         <Glow variant="white" blur="lg" className="bottom-[-30%] left-1/2 h-[50%] w-[60%] -translate-x-1/2" />
@@ -44,20 +44,6 @@ export function SiteFooter({ footer, site, ui }: SiteFooterProps) {
 
       <div className="container-page flex flex-col items-center text-center">
         <Logo name={site.name} label={ui.homeLabel} className="h-14" />
-        <p className="mt-4 max-w-xs text-sm leading-relaxed text-pretty text-muted-foreground">{footer.tagline}</p>
-
-        <nav aria-label="Pied de page" className="mt-8">
-          <ul className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm">
-            {footer.links.map((link) => (
-              <li key={link.href}>
-                <a href={link.href} className="rounded-sm text-foreground/80 outline-none transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring">
-                  {link.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
         <ul className="mt-8 flex items-center gap-2">
           {site.socials.map((social) => (
             <li key={social.platform}>

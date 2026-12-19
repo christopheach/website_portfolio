@@ -9,9 +9,7 @@ export const clients = {
 export const stats = {
   title: "Des chiffres qui parlent d'eux-mêmes",
   items: [
-    { value: 420, suffix: "+", label: "Tournages livrés" },
     { value: 6, suffix: "+", label: "Années derrière la caméra" },
-    { value: 92, suffix: "\u00a0%", label: "Clients fidèles" },
     { value: 60, suffix: "+", label: "Marques & artistes" },
   ],
 } satisfies StatsContent;

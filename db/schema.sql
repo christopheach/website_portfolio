@@ -32,3 +32,12 @@ DO $$ BEGIN
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 ALTER TABLE projects ALTER COLUMN client_name DROP NOT NULL;
+
+-- Site texts and images edited from the backoffice (/admin/content).
+-- One row per section of the home page (e.g. "hero", "pricing"); `data` replaces the default content from /content/fr.
+-- Deleting a row puts the section back to its default content.
+CREATE TABLE IF NOT EXISTS site_content (
+  section    text PRIMARY KEY,
+  data       jsonb NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);

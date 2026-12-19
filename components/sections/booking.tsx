@@ -1,13 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { GlobeIcon, MailIcon } from "lucide-react";
+import { CheckCircle2Icon, GlobeIcon, MailIcon } from "lucide-react";
 
 import type { BookingContent, SiteContent, UiStrings } from "@/types/content";
 import { interpolate } from "@/lib/utils";
+import { requestBooking, type BookingState } from "@/app/actions/booking";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Card } from "@/components/ui/card";
+import { Input, Label } from "@/components/ui/input";
 import { Section, SectionDescription, SectionEyebrow, SectionHeader, SectionTitle } from "@/components/ui/section";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { SocialIcon } from "@/components/icons/social-icons";
@@ -20,6 +22,119 @@ const startOfToday = () => {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate());
 };
 
+/** The picked day as "YYYY-MM-DD" (calendar days are local dates). */
+const toIsoDate = (day: Date) =>
+  `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
+
+const initialBookingState: BookingState = { status: "idle" };
+
+type BookingFormProps = {
+  date: string;
+  time: string;
+  vars: { date: string; time: string };
+  mailto: string;
+  calendar: BookingContent["calendar"];
+  onReset: () => void;
+};
+
+function BookingForm({ date, time, vars, mailto, calendar, onReset }: BookingFormProps) {
+  const [state, formAction, pending] = React.useActionState(requestBooking, initialBookingState);
+  const { form } = calendar;
+  const id = React.useId();
+
+  if (state.status === "sent") {
+    return (
+      <div role="status" className="mt-4 rounded-lg border bg-secondary/40 p-4">
+        <p className="flex items-center gap-2 text-sm font-medium">
+          <CheckCircle2Icon aria-hidden className="size-4 text-primary" />
+          {form.successTitle}
+        </p>
+        <p className="mt-1.5 text-sm text-muted-foreground">{interpolate(form.successText, vars)}</p>
+        <Button variant="secondary" size="sm" className="mt-4" onClick={onReset}>
+          {form.newBookingLabel}
+        </Button>
+      </div>
+    );
+  }
+
+  // E-mail sending isn't set up (or failed): the visitor can still send the request from their own mailbox.
+  const showFallback = state.status === "unavailable" || state.status === "error";
+
+  return (
+    <form action={formAction} className="mt-5 grid gap-4">
+      <input type="hidden" name="date" value={date} />
+      <input type="hidden" name="time" value={time} />
+      {/* Honeypot: hidden from people, filled in by spam bots. */}
+      <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
+        <label>
+          Website
+          <input type="text" name="website" tabIndex={-1} autoComplete="off" />
+        </label>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-2">
+          <Label htmlFor={`${id}-name`}>{form.nameLabel}</Label>
+          <Input
+            id={`${id}-name`}
+            name="name"
+            required
+            minLength={2}
+            maxLength={100}
+            autoComplete="name"
+            aria-invalid={state.status === "invalid" || undefined}
+          />
+        </div>
+        <div className="grid gap-2">
+          <Label htmlFor={`${id}-email`}>{form.emailInputLabel}</Label>
+          <Input
+            id={`${id}-email`}
+            name="email"
+            type="email"
+            required
+            maxLength={200}
+            autoComplete="email"
+            aria-invalid={state.status === "invalid" || undefined}
+          />
+        </div>
+      </div>
+
+      <div className="grid gap-2">
+        <Label htmlFor={`${id}-message`}>{form.messageLabel}</Label>
+        <textarea
+          id={`${id}-message`}
+          name="message"
+          rows={3}
+          maxLength={2000}
+          placeholder={form.messagePlaceholder}
+          className="w-full min-w-0 resize-y rounded-md border border-input bg-surface px-3 py-2 text-sm text-foreground outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40"
+        />
+      </div>
+
+      {state.status === "invalid" && (
+        <p role="alert" className="text-sm text-destructive">
+          {form.invalidText}
+        </p>
+      )}
+      {state.status === "error" && (
+        <p role="alert" className="text-sm text-destructive">
+          {form.errorText}
+        </p>
+      )}
+
+      {showFallback ? (
+        <Button className="w-full" asChild>
+          <a href={mailto}>{form.fallbackLabel}</a>
+        </Button>
+      ) : (
+        <Button type="submit" className="w-full" disabled={pending}>
+          {pending ? form.sendingLabel : interpolate(calendar.requestLabel, vars)}
+        </Button>
+      )}
+    </form>
+  );
+}
+
 export function Booking({ content, site, ui }: BookingProps) {
   const { calendar } = content;
   // "Today" only exists in the browser; rendering it on the server would cause a hydration mismatch.
@@ -27,6 +142,7 @@ export function Booking({ content, site, ui }: BookingProps) {
   const [month, setMonth] = React.useState<Date | null>(null);
   const [date, setDate] = React.useState<Date | null>(null);
   const [time, setTime] = React.useState("");
+  const [formKey, setFormKey] = React.useState(0);
 
   React.useEffect(() => {
     const now = startOfToday();
@@ -41,7 +157,7 @@ export function Booking({ content, site, ui }: BookingProps) {
   const mailto = `mailto:${site.email}?subject=${encodeURIComponent(interpolate(calendar.mailSubject, vars))}&body=${encodeURIComponent(interpolate(calendar.mailBody, vars))}`;
 
   return (
-    <Section id={content.id} aria-labelledby={`${content.id}-title`}>
+    <Section id={content.id} aria-labelledby={`${content.id}-title`} spacing="stack">
       <Reveal>
         <Card size="none" className="grid overflow-hidden lg:grid-cols-[1fr_1.1fr]">
           <div className="flex flex-col gap-8 p-6 md:p-10">
@@ -127,9 +243,20 @@ export function Booking({ content, site, ui }: BookingProps) {
                     ))}
                   </ToggleGroup>
                   {time ? (
-                    <Button className="mt-4 w-full" asChild>
-                      <a href={mailto}>{interpolate(calendar.requestLabel, vars)}</a>
-                    </Button>
+                    <BookingForm
+                      // A new slot starts a fresh form (clears a previous success or error).
+                      key={`${toIsoDate(date)}-${time}-${formKey}`}
+                      date={toIsoDate(date)}
+                      time={time}
+                      vars={vars}
+                      mailto={mailto}
+                      calendar={calendar}
+                      onReset={() => {
+                        setDate(null);
+                        setTime("");
+                        setFormKey((key) => key + 1);
+                      }}
+                    />
                   ) : (
                     <Button className="mt-4 w-full" disabled>
                       {calendar.selectTimeLabel}

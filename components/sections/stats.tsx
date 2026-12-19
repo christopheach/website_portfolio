@@ -11,7 +11,7 @@ export function Stats({ content, locale }: { content: StatsContent; locale: stri
           {content.title}
         </SectionTitle>
       </Reveal>
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">
+      <dl className="mx-auto grid max-w-3xl grid-cols-2 gap-x-6 gap-y-10">
         {content.items.map((stat) => (
           <div key={stat.label} className="flex flex-col-reverse items-center gap-2 text-center">
             <dt className="text-xs text-muted-foreground md:text-sm">{stat.label}</dt>

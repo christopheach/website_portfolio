@@ -15,7 +15,7 @@ import { Card } from "@/components/ui/card";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { MediaImage } from "@/components/ui/media-image";
 import { Spinner } from "@/components/ui/spinner";
-import { Section, SectionDescription, SectionEyebrow, SectionHeader, SectionTitle } from "@/components/ui/section";
+import { Section, SectionHeader, SectionTitle } from "@/components/ui/section";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Reveal } from "@/components/motion/reveal";
 
@@ -40,12 +40,16 @@ export function Work({ content }: { content: WorkContent }) {
   };
 
   return (
-    <Section id={content.id} aria-labelledby={`${content.id}-title`}>
+    <Section
+      id={content.id}
+      aria-labelledby={`${content.id}-title`}
+      spacing="stack"
+    >
       <Reveal>
-        <SectionHeader spacing="none" className="mb-8">
-          <SectionEyebrow>{content.eyebrow}</SectionEyebrow>
-          <SectionTitle id={`${content.id}-title`}>{content.title}</SectionTitle>
-          {content.description && <SectionDescription>{content.description}</SectionDescription>}
+        <SectionHeader spacing="none">
+          <SectionTitle id={`${content.id}-title`} className="sr-only">
+            {content.title}
+          </SectionTitle>
         </SectionHeader>
         <ToggleGroup
           type="single"
@@ -54,7 +58,7 @@ export function Work({ content }: { content: WorkContent }) {
           value={filter}
           onValueChange={(value) => value && setFilter(value as WorkFilter)}
           aria-label={content.filterLabel}
-          className="mx-auto mb-10"
+          className="mx-auto mb-14 md:mb-20"
         >
           {content.filters.map((option) => (
             <ToggleGroupItem key={option.value} value={option.value}>

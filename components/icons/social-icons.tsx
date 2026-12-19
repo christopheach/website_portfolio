@@ -52,11 +52,20 @@ function LinkedinIcon(props: IconProps) {
   );
 }
 
+function ThreadsIcon(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M17.7 7.2A7.6 7.6 0 1 0 19.2 15.6C19.9 13 18 11.2 14.6 11.2 11.6 11.2 9.5 12.1 9.5 13.7 9.5 15.2 11 15.9 12.5 15.8 14.8 15.6 16 13.8 16 11.3 16 8.8 14.5 7.3 12.2 7.3 10.6 7.3 9.5 8 9 9" />
+    </svg>
+  );
+}
+
 const icons: Record<SocialPlatform, (props: IconProps) => React.JSX.Element> = {
   instagram: InstagramIcon,
   youtube: YoutubeIcon,
   x: XIcon,
   linkedin: LinkedinIcon,
+  threads: ThreadsIcon,
 };
 
 export function SocialIcon({ platform, ...props }: IconProps & { platform: SocialPlatform }) {

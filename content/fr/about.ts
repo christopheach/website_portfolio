@@ -1,31 +1,5 @@
 import { media } from "@/config/media";
-import type { AboutContent, ProcessContent, WhyContent } from "@/types/content";
-
-export const why = {
-  id: "why",
-  eyebrow: "Pourquoi moi",
-  title: "Bien plus qu'appuyer sur REC.",
-  description: "Chaque image est pensée avec intention, du premier moodboard à l'étalonnage final.",
-  feature: {
-    title: "Dirigé, pas seulement filmé",
-    description:
-      "Je guide la posture, le rythme et l'expression pour que chacun paraisse naturel à l'image, même ceux qui détestent être filmés.",
-    image: media.why.feature,
-  },
-  points: [
-    {
-      icon: "map-pin",
-      title: "Paris sur le bout des doigts",
-      description:
-        "Rooftops, studios, autorisations et spots golden hour que je connais déjà : les journées de tournage restent dans les temps.",
-    },
-    {
-      icon: "timer",
-      title: "Sélection en 48 heures",
-      description: "Une première sélection sous deux jours. Photos et films finalisés en une semaine.",
-    },
-  ],
-} satisfies WhyContent;
+import type { AboutContent, ProcessContent } from "@/types/content";
 
 export const process = {
   id: "process",
@@ -56,11 +30,10 @@ export const process = {
 export const about = {
   id: "about",
   title: "À propos",
-  name: "Fayad Aiechou",
+  name: "",
   role: "Photographe & vidéaste, Paris",
   paragraphs: [
     "Je suis photographe et vidéaste à Paris. J'ai commencé en filmant les sessions de skate de mes amis dans le 11e arrondissement, et je tourne aujourd'hui des campagnes, des clips et des films courts pour des marques et des artistes partout en Europe.",
-    "Mon approche mêle un instinct documentaire à une lumière et une composition maîtrisées : des images sincères, mais jamais dues au hasard.",
   ],
   image: media.about.portrait,
   cta: { label: "Me contacter", href: "#contact" },

@@ -1,13 +1,13 @@
 import { ImageResponse } from "next/og";
 
-import { getDictionary } from "@/content";
+import { getContent } from "@/lib/site-content";
 
 export const alt = "Studio Cabines, photographe et vidéaste à Paris";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-export default function OpengraphImage() {
-  const { site, hero } = getDictionary();
+export default async function OpengraphImage() {
+  const { site, hero } = await getContent();
 
   return new ImageResponse(
     (
