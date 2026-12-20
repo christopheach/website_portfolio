@@ -1,5 +1,6 @@
 "use server";
 
+import { BOOKING_EMAILS_ENABLED } from "@/config/booking";
 import {
   BOOKING_TIME_ZONE,
   CALL_MINUTES,
@@ -62,7 +63,7 @@ export async function requestBooking(_state: BookingState, formData: FormData): 
     return { status: "invalid" };
   }
 
-  if (!isEmailConfigured()) return { status: "unavailable" };
+  if (!BOOKING_EMAILS_ENABLED || !isEmailConfigured()) return { status: "unavailable" };
 
   const end = new Date(start.getTime() + CALL_MINUTES * 60_000);
   const when = new Intl.DateTimeFormat("fr-FR", {

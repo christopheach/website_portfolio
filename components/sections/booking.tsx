@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+
+import { BOOKING_EMAILS_ENABLED } from "@/config/booking";
 import { CheckCircle2Icon, GlobeIcon, MailIcon } from "lucide-react";
 
 import type { BookingContent, SiteContent, UiStrings } from "@/types/content";
@@ -242,7 +244,12 @@ export function Booking({ content, site, ui }: BookingProps) {
                       </ToggleGroupItem>
                     ))}
                   </ToggleGroup>
-                  {time ? (
+                  {time && !BOOKING_EMAILS_ENABLED ? (
+                    // Paused (config/booking.ts): the request goes through the visitor's mail app.
+                    <Button className="mt-4 w-full" asChild>
+                      <a href={mailto}>{interpolate(calendar.requestLabel, vars)}</a>
+                    </Button>
+                  ) : time ? (
                     <BookingForm
                       // A new slot starts a fresh form (clears a previous success or error).
                       key={`${toIsoDate(date)}-${time}-${formKey}`}
