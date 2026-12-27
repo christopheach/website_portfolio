@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
 import { getContent } from "@/lib/site-content";
@@ -5,6 +7,8 @@ import { getContent } from "@/lib/site-content";
 export const alt = "Studio Cabines, photographe et vidéaste à Paris";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
+
+const sofia = await readFile(join(process.cwd(), "assets/fonts/SofiaSansExtraCondensed-Black.ttf"));
 
 export default async function OpengraphImage() {
   const { site, hero } = await getContent();
@@ -19,37 +23,21 @@ export default async function OpengraphImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: 72,
-          background: "radial-gradient(circle at 85% 0%, #b3180f 0%, #3a0805 35%, #0a0a0a 65%)",
-          color: "#fafafa",
+          background: "#0e0e0e",
+          color: "#edeae3",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 16, fontSize: 30, fontWeight: 600 }}>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              width: 52,
-              height: 52,
-              borderRadius: 12,
-              background: "#e8251c",
-              fontSize: 22,
-            }}
-          >
-            {site.initials}
-          </div>
-          {site.name}
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", fontSize: 76, lineHeight: 1.02, letterSpacing: -3 }}>
+        <div style={{ display: "flex", fontSize: 28, color: "#8a8a85" }}>{site.name}</div>
+        <div style={{ display: "flex", flexDirection: "column", fontFamily: "Sofia", fontSize: 148, lineHeight: 0.9 }}>
           {hero.titleLines.map((line) => (
-            <span key={line}>{line}</span>
+            <span key={line}>{line.toUpperCase()}</span>
           ))}
         </div>
-        <div style={{ display: "flex", fontSize: 28, color: "#a3a3a3" }}>
+        <div style={{ display: "flex", fontSize: 28, color: "#8a8a85" }}>
           {site.jobTitle}, {site.location.city}
         </div>
       </div>
     ),
-    size,
+    { ...size, fonts: [{ name: "Sofia", data: sofia, weight: 900 }] },
   );
 }

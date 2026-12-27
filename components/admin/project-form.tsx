@@ -12,28 +12,9 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Checkbox, FieldError, TextArea } from "@/components/admin/fields";
+import { GalleryUpload } from "@/components/admin/gallery-upload";
 import { ImageUpload } from "@/components/admin/image-upload";
-
-function FieldError({ id, message }: { id: string; message?: string }) {
-  if (!message) return null;
-  return (
-    <p id={id} className="text-sm text-destructive">
-      {message}
-    </p>
-  );
-}
-
-function Checkbox({ name, label, description, defaultChecked }: { name: string; label: string; description: string; defaultChecked: boolean }) {
-  return (
-    <label className="flex cursor-pointer items-start gap-3">
-      <input type="checkbox" name={name} defaultChecked={defaultChecked} className="mt-0.5 size-4 accent-primary" />
-      <span className="space-y-0.5">
-        <span className="block text-sm font-medium">{label}</span>
-        <span className="block text-xs text-muted-foreground">{description}</span>
-      </span>
-    </label>
-  );
-}
 
 export function ProjectForm({ project }: { project?: Project }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(
@@ -112,8 +93,8 @@ export function ProjectForm({ project }: { project?: Project }) {
             />
             <p id="href-hint" className="text-xs text-muted-foreground">
               {category === "film"
-                ? "Lue dans une fenêtre sur le site. YouTube, Vimeo ou lien direct vers un fichier .mp4."
-                : "Bouton « Voir le projet » sous l'image agrandie."}
+                ? "Lue sur la page du projet. YouTube, Vimeo ou lien direct vers un fichier .mp4."
+                : "Bouton « Voir la publication » sur la page du projet."}
             </p>
             <FieldError id="href-error" message={errors.href} />
           </div>
@@ -133,6 +114,43 @@ export function ProjectForm({ project }: { project?: Project }) {
             </div>
           )}
         </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="year">Année (optionnel)</Label>
+          <Input
+            id="year"
+            name="year"
+            defaultValue={project?.year}
+            placeholder="2026"
+            inputMode="numeric"
+            maxLength={4}
+            className="max-w-28"
+            aria-invalid={errors.year ? true : undefined}
+            aria-describedby={errors.year ? "year-error" : undefined}
+          />
+          <FieldError id="year-error" message={errors.year} />
+        </div>
+      </Card>
+
+      <Card className="gap-5">
+        <h2 className="font-medium">Page du projet</h2>
+        <div className="space-y-2">
+          <Label htmlFor="description">Texte (optionnel)</Label>
+          <TextArea
+            id="description"
+            name="description"
+            defaultValue={project?.description}
+            rows={5}
+            maxLength={5000}
+            aria-invalid={errors.description ? true : undefined}
+            aria-describedby="description-hint"
+          />
+          <p id="description-hint" className="text-xs text-muted-foreground">
+            Laissez une ligne vide entre deux paragraphes.
+          </p>
+          <FieldError id="description-error" message={errors.description} />
+        </div>
+        <GalleryUpload defaultValue={project?.gallery} error={errors.gallery} onUploadingChange={trackUpload} />
       </Card>
 
       <Card className="gap-5">
@@ -180,8 +198,8 @@ export function ProjectForm({ project }: { project?: Project }) {
           </div>
           <p id="kind-hint" className="text-xs text-muted-foreground">
             {kind === "client"
-              ? "Réalisé pour un client. Son nom et son logo s'affichent sur la carte s'ils sont renseignés."
-              : "Projet du studio : la carte affiche « Projet personnel » avec le logo Studio Cabines."}
+              ? "Réalisé pour un client. Son nom s'affiche sur la page du projet s'il est renseigné."
+              : "Projet du studio : sa page affiche « Projet personnel »."}
           </p>
           <FieldError id="kind-error" message={errors.kind} />
         </div>
@@ -214,12 +232,8 @@ export function ProjectForm({ project }: { project?: Project }) {
               error={errors.avatar}
               onUploadingChange={trackUpload}
             />
-            <Checkbox
-              name="clientVerified"
-              label="Client vérifié"
-              description="Affiche le badge de vérification à côté du nom."
-              defaultChecked={project?.client.verified ?? true}
-            />
+            {/* Kept as is: the current design does not show the badge. */}
+            <input type="hidden" name="clientVerified" value={(project?.client.verified ?? true) ? "on" : ""} />
           </>
         )}
       </Card>

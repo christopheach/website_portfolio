@@ -8,6 +8,14 @@ const ziplineOrigins = new Set(
 );
 
 const nextConfig: NextConfig = {
+  // Addresses used before every project had its page under /projets.
+  async redirects() {
+    return ["les-secrets-de-loly", "projet-personnel"].map((slug) => ({
+      source: `/${slug}`,
+      destination: `/projets/${slug}`,
+      permanent: true,
+    }));
+  },
   turbopack: {
     root: __dirname,
   },

@@ -11,6 +11,7 @@ const LINKS = [
     label: "Projets",
     active: (path: string) => path === "/admin" || path.startsWith("/admin/projects"),
   },
+  { href: "/admin/journal", label: "Journal", active: (path: string) => path.startsWith("/admin/journal") },
   { href: "/admin/content", label: "Contenu", active: (path: string) => path.startsWith("/admin/content") },
 ];
 

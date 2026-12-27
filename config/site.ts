@@ -3,5 +3,5 @@ export const siteConfig = {
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://fayadaiechou.com",
   defaultLocale: "en",
   twitterHandle: "@fayadaiechou",
-  themeColor: "#0a0a0a",
+  themeColor: "#0e0e0e",
 } as const;

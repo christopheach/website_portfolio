@@ -81,6 +81,10 @@ export type FeaturedVideosContent = {
     title: string;
     description: string;
     cta: LinkItem;
+    /** Project page: year, client and text (one string per paragraph). */
+    year: string;
+    client: string;
+    story: string[];
   }[];
 };
 
@@ -95,6 +99,8 @@ export type ServiceItem = {
   id: string;
   title: string;
   paragraphs: string[];
+  /** Short line shown next to the title, e.g. "Photo ▪ Campagne". */
+  meta: string;
   cta: LinkItem;
   media: ServiceMedia;
 };
@@ -140,7 +146,8 @@ export type WorkContent = SectionIntro & {
 };
 
 export type ProcessContent = SectionIntro & {
-  steps: { title: string; description: string }[];
+  /** `figure` is the big number of the card, `points` its short list. */
+  steps: { title: string; description: string; figure: string; points: string[] }[];
   cta: LinkItem;
 };
 
@@ -222,6 +229,31 @@ export type FaqContent = SectionIntro & {
   items: { question: string; answer: string }[];
 };
 
+/** Short texts of the pages: big titles, labels, buttons. */
+export type PagesContent = {
+  place: string;
+  latest: string;
+  home: { intro: string; aboutCta: string; allProjects: string; clients: string; journalTitle: string; journalIntro: string };
+  closing: { title: string; cta: LinkItem };
+  projects: { label: string; role: string; story: string; next: string; link: string };
+  about: {
+    label: string;
+    name: string;
+    role: string;
+    title: string;
+    statement: string;
+    /** Three words spread over a full-screen photo or video. */
+    photoBand: string[];
+    videoBand: string[];
+    commissions: string;
+    quote: string;
+  };
+  journal: { title: string; read: string; minutes: string; more: string };
+  contact: { workWithMe: string; intro: string; basedIn: string; socials: string; direct: string };
+  menu: { label: string; notes: string[] };
+  notFound: { label: string; title: string; text: string; home: string; work: string };
+};
+
 export type FooterContent = {
   tagline: string;
   links: LinkItem[];
@@ -248,4 +280,5 @@ export type Dictionary = {
   booking: BookingContent;
   faq: FaqContent;
   footer: FooterContent;
+  pages: PagesContent;
 };

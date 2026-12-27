@@ -1,11 +1,26 @@
 import type { MetadataRoute } from "next";
 
 import { siteConfig } from "@/config/site";
+import { getArticles } from "@/lib/posts";
+import { getShowcase } from "@/lib/showcase";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const revalidate = 300;
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const [projects, articles] = await Promise.all([getShowcase(), getArticles()]);
+  const page = (path: string, priority: number, lastModified?: string) => ({
+    url: `${siteConfig.url}${path}`,
+    priority,
+    lastModified,
+  });
+
   return [
-    { url: siteConfig.url, lastModified: new Date(), changeFrequency: "monthly", priority: 1 },
-    { url: `${siteConfig.url}/les-secrets-de-loly`, lastModified: new Date(), changeFrequency: "yearly", priority: 0.7 },
-    { url: `${siteConfig.url}/projet-personnel`, lastModified: new Date(), changeFrequency: "yearly", priority: 0.7 },
+    page("", 1),
+    page("/projets", 0.9),
+    page("/a-propos", 0.8),
+    page("/contact", 0.8),
+    page("/journal", 0.7),
+    ...projects.map((project) => page(`/projets/${project.slug}`, 0.7)),
+    ...articles.map((article) => page(`/journal/${article.slug}`, 0.5, article.date)),
   ];
 }

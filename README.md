@@ -1,7 +1,7 @@
-# Fayad Aiechou — portfolio
+# Studio Cabines — portfolio
 
-Single-page portfolio for a Paris-based photographer and cinematographer, rebuilt from a Framer template with
-Next.js 16 (App Router), TypeScript, Tailwind CSS v4, shadcn/ui conventions, GSAP and Motion.
+Site of Studio Cabines, a Paris-based photographer and filmmaker, in the style of a Framer reference template. Built with
+Next.js 16 (App Router), TypeScript, Tailwind CSS v4, GSAP, Lenis, HugeIcons and Postgres (backoffice).
 
 ```bash
 npm install
@@ -11,20 +11,39 @@ npm run build && npm start
 
 Set `NEXT_PUBLIC_SITE_URL` in production so canonical URLs, Open Graph, the sitemap and JSON-LD use the real domain.
 
+## Pages
+
+| Address | File | Content |
+| --- | --- | --- |
+| `/` | `app/(site)/page.tsx` | Hero, intro, chosen projects, scrolling line, client logos, journal, call to action |
+| `/projets`, `/projets/<slug>` | `app/(site)/projets` | Featured videos first, then the projects of the backoffice (`lib/showcase.ts`) |
+| `/a-propos` | `app/(site)/a-propos` | Statement, method, services |
+| `/journal`, `/journal/<slug>` | `app/(site)/journal` | Articles of the backoffice; starter articles (`content/journal.ts`) until one is published |
+| `/contact` | `app/(site)/contact` | E-mail, booking calendar, FAQ |
+
+The old addresses `/les-secrets-de-loly` and `/projet-personnel` redirect to their project page (`next.config.ts`).
+
 ## Where things live
 
 | Path | What it holds |
 | --- | --- |
-| `content/en/*.ts` | All copy: hero, services, projects, pricing, FAQ, contact details, UI labels. Typed by `types/content.ts`. |
-| `content/index.ts` | `getDictionary(locale)`. Copy `content/en` to `content/fr` to add a translation. |
-| `config/media.ts` | **Every image path.** Swap a placeholder by editing one `src`. An empty `src` shows the striped placeholder. |
-| `config/site.ts` | Domain, Twitter handle, theme colour. |
-| `app/globals.css` | Design tokens (colours, radius, animations) and small utilities (`container-page`, `bg-stripes`). |
-| `components/ui` | shadcn components customised through variants, plus new ones built the same way. |
-| `components/sections` | One file per page section, in page order. |
-| `components/layout` | Header (with mobile sheet), footer, logo. |
-| `components/motion` | `MotionProvider` (respects reduced motion) and `Reveal` helpers. |
-| `lib/gsap.ts` | GSAP + ScrollTrigger registration and the reduced-motion media queries. |
+| `content/fr/*.ts` | Default texts, typed by `types/content.ts`. Edits made in the backoffice replace them. |
+| `config/media.ts` | Every image and video path. |
+| `config/galleries.ts` | Starter photos of the project pages, used until a project has its own in the backoffice. |
+| `app/globals.css` | Design tokens and type styles (`display`, `mono`, `caps`, `copy`, `story`). `.site` holds the public look, `:root` the backoffice. |
+| `components/site` | Everything the public pages are made of. |
+| `components/admin`, `components/ui` | Backoffice screens and shared form components (shadcn conventions). |
+
+## Motion
+
+- `lib/page-motion.ts`: scroll and entrance animations (GSAP ScrollTrigger). Markup opts in with data attributes:
+  `data-rise`, `data-parallax`, `data-marquee`, `data-lit`, `data-wedge`. `components/site/page.tsx` starts and removes them.
+- `components/site/page-transitions.tsx`: smooth scrolling (Lenis) and the diagonal wipe between pages (View Transitions;
+  browsers without them simply change page).
+- Hover effects are CSS, on the `ease-swift` curve.
+- Titles that fill the width are SVG sized on the server from the letter widths in `lib/display-type.ts`. Change that table
+  if the title font changes.
+- With "reduce motion" turned on, content is shown at once, videos stay on their poster and scrolling is native.
 
 ## Media files (Zipline)
 
@@ -45,48 +64,31 @@ Videos are never uploaded as-is. Put the master in `media-originals/videos/` (gi
 1. `npm run media:videos` builds `<name>.mp4` (desktop, 1080p), `<name>-small.mp4` (phones, 720p) and
    `<name>-poster.jpg` in `media-src/videos/`: muted H.264 at 1–2.5 Mbps with faststart (`scripts/optimize-videos.mjs`).
 2. `npm run media:upload`.
-3. Use `videoAsset("<name>")` (e.g. `<GlassFrame video={videoAsset("iceman")} />`).
+3. Use `videoAsset("<name>")` (e.g. `<WordBand video={videoAsset("iceman")} … />`).
 
 `components/ui/background-video.tsx` shows the poster, downloads nothing until the video is about to scroll into view,
 picks the phone or desktop file, plays it from JS and pauses it off-screen. With reduced motion it keeps the poster.
 
-## Components
-
-Customised shadcn: `button` (default/secondary/outline/ghost/nav/link, `shape="pill"`), `badge` (+ `BadgeDot`),
-`card` (default/muted/glass/ghost × sizes), `accordion` (`variant="card"`), `toggle`/`toggle-group` (`pill`, `slot`),
-`sheet`, `avatar` (next/image based, + `AvatarGroup`).
-
-New, same conventions (cva, `data-slot`, `cn()`, Radix where relevant): `section` (Section, SectionHeader, SectionEyebrow,
-SectionTitle, SectionDescription), `media-image`, `calendar` (keyboard-navigable date grid), `compare-slider`
-(Radix Slider), `slideshow`, `marquee`, `number-ticker`, `rating`, `icon-tile`, `glow`, `viewfinder`,
-`dialog`, `spinner` (camera-aperture loading indicator), `background-video`.
-
-## Motion
-
-- Hero: one GSAP timeline (line-by-line headline, then copy and the viewfinder card), scroll parallax, mouse tilt.
-- Showreel: frame scales to full size on scroll. Services: sticky stacking cards on desktop.
-- Work: clicking a project opens a modal (`components/ui/dialog.tsx`). Video projects embed their link
-  (YouTube, Vimeo or a direct .mp4, parsed by `lib/video-embed.ts`); photo projects show the full image.
-- Work filter: Motion layout animation. Stats: count-up on view. Footer: glow rises on scroll.
-- All GSAP code runs inside `gsap.matchMedia("(prefers-reduced-motion: no-preference)")`; Motion uses
-  `MotionConfig reducedMotion="user"`; CSS animations use `motion-safe:`/`motion-reduce:`.
-
 ## Backoffice (`/admin`)
 
-Studio Cabines adds, edits, hides, reorders and deletes projects at `/admin`. Published projects replace the sample
-projects of the "Projets" section (the samples stay until at least one project is published).
+- **Projets**: add, edit, hide, reorder and delete projects, with the year, text and photos of their page. Sample projects are
+  shown until at least one is published.
+- **Journal**: write articles (`## ` starts a subtitle, `> ` a quote).
+- **Contenu**: every text of the site, the featured videos, services, clients and FAQ (`lib/site-content.ts`).
+
+How it works:
 
 - **Images** are uploaded to Zipline (`lib/zipline.ts`) through `app/admin/api/upload/route.ts`, so the Zipline
   token never reaches the browser. Replaced or deleted images are removed from Zipline too.
-- **Project data** is stored in Postgres (`DATABASE_URL`, `lib/db.ts`, `lib/projects.ts`). The schema is in
+- **Data** is stored in Postgres (`DATABASE_URL`, `lib/db.ts`, `lib/projects.ts`, `lib/posts.ts`). The schema is in
   `db/schema.sql`. `npm run start` applies it automatically first (`prestart`); run `npm run db:migrate` yourself
   when using `next dev` or another start command. It is safe to re-run.
 - **Auth** is a single password (`ADMIN_PASSWORD`) with a signed httpOnly cookie (`lib/auth.ts`, 7 days).
-- Saving revalidates `/`, so the home page stays static and updates right after each change.
+- Pages are static; saving refreshes all of them right away.
 
 Copy `.env.example` to `.env.local` and fill in the Zipline, database and admin values.
 
 ## Booking
 
 The calendar has no backend: picking a date and time opens a pre-filled email. To use Cal.com or Calendly, replace the
-request button in `components/sections/booking.tsx` with their link or embed.
+request button in `components/site/booking-calendar.tsx` with their link or embed.

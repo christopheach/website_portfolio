@@ -31,6 +31,42 @@ type JsonObject = { [key: string]: Json };
 
 const LABELS: Record<string, string> = {
   title: "Titre",
+  year: "Année",
+  client: "Client",
+  story: "Texte de la page",
+  meta: "Ligne courte à côté du titre",
+  figure: "Grand chiffre",
+  points: "Points clés",
+  place: "Lieu",
+  latest: "Texte avant le dernier projet (menu)",
+  home: "Page d'accueil",
+  intro: "Introduction",
+  aboutCta: "Bouton « À propos »",
+  allProjects: "Bandeau « tous les projets »",
+  clients: "Titre du mur de logos",
+  journalTitle: "Titre du journal",
+  journalIntro: "Texte du journal",
+  closing: "Bas de la page d'accueil",
+  projects: "Pages projets",
+  next: "Projet suivant",
+  about: "Page À propos",
+  statement: "Phrase qui s'éclaire au défilement",
+  photoBand: "Mots sur la photo plein écran",
+  videoBand: "Mots sur la vidéo plein écran",
+  commissions: "Titre des services",
+  journal: "Pages journal",
+  read: "Lien de lecture",
+  minutes: "Durée de lecture",
+  more: "Autres articles",
+  contact: "Page Contact",
+  workWithMe: "Titre de l'introduction",
+  basedIn: "Titre du lieu",
+  socials: "Titre des réseaux",
+  direct: "Texte avant l'e-mail",
+  menu: "Menu mobile",
+  notes: "Petits textes sous les liens",
+  notFound: "Page introuvable (404)",
+  work: "Bouton vers les projets",
   eyebrow: "Surtitre",
   description: "Texte",
   label: "Texte",
@@ -124,6 +160,11 @@ const ITEM_LABELS: Record<string, string> = {
   steps: "Étape",
   plans: "Formule",
   paragraphs: "Paragraphe",
+  story: "Paragraphe",
+  points: "Point",
+  notes: "Texte",
+  photoBand: "Mot",
+  videoBand: "Mot",
   features: "Ligne",
   links: "Lien",
   slots: "Créneau",
@@ -136,7 +177,7 @@ const ITEM_LABELS: Record<string, string> = {
 };
 
 /** Text fields shown as multi-line boxes. */
-const LONG_KEYS = new Set(["description", "answer", "quote", "mailBody", "paragraphs", "text", "successText", "errorText"]);
+const LONG_KEYS = new Set(["description", "answer", "quote", "mailBody", "paragraphs", "story", "statement", "journalIntro", "text", "successText", "errorText"]);
 
 function labelFor(key: string) {
   return LABELS[key] ?? key.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
@@ -167,7 +208,13 @@ type FieldProps = {
   parent?: JsonObject;
   onUploadingChange: (uploading: boolean) => void;
   hideLabel?: boolean;
+  /** Fields to leave out inside this one, e.g. "items.media". */
+  hiddenKeys?: readonly string[];
 };
+
+/** Hidden fields that concern what is inside `key`: ["items.media"] -> ["media"]. */
+const hiddenInside = (key: string, hiddenKeys?: readonly string[]) =>
+  hiddenKeys?.filter((path) => path.startsWith(`${key}.`)).map((path) => path.slice(key.length + 1));
 
 function Field(props: FieldProps) {
   const { name, value, parent } = props;
@@ -259,13 +306,20 @@ function GroupField({
   template,
   onChange,
   onUploadingChange,
+  hiddenKeys,
 }: Omit<FieldProps, "value"> & { value: JsonObject }) {
   const visible = Object.keys(value).filter((key) => key !== "id" && !isFixed(key, value[key]));
   if (visible.length === 0) return null;
   return (
     <fieldset className="space-y-4 rounded-lg border bg-surface/40 p-4">
       <legend className="px-1 text-sm font-medium">{labelFor(name)}</legend>
-      <ObjectFields value={value} template={template} onChange={onChange} onUploadingChange={onUploadingChange} />
+      <ObjectFields
+        value={value}
+        template={template}
+        onChange={onChange}
+        onUploadingChange={onUploadingChange}
+        hiddenKeys={hiddenKeys}
+      />
     </fieldset>
   );
 }
@@ -297,6 +351,7 @@ function ObjectFields({
             parent={value}
             onChange={(next) => onChange({ ...value, [key]: next })}
             onUploadingChange={onUploadingChange}
+            hiddenKeys={hiddenInside(key, hiddenKeys)}
           />
         ))}
     </div>
@@ -309,6 +364,7 @@ function ListField({
   template,
   onChange,
   onUploadingChange,
+  hiddenKeys,
 }: Omit<FieldProps, "value"> & { value: Json[] }) {
   const defaults = Array.isArray(template) && template.length > 0 ? template : value;
   const itemName = ITEM_LABELS[name] ?? "Élément";
@@ -416,6 +472,7 @@ function ListField({
                         template={itemDefaults}
                         onChange={(next) => onChange(value.map((current, i) => (i === index ? next : current)))}
                         onUploadingChange={onUploadingChange}
+                        hiddenKeys={hiddenKeys}
                       />
                     ) : null}
                   </div>

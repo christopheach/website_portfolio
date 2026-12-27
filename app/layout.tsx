@@ -4,7 +4,6 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { siteConfig } from "@/config/site";
 import { getDictionary } from "@/content";
-import { MotionProvider } from "@/components/motion/motion-provider";
 
 const inter = Inter({
   subsets: ["latin", "latin-ext"],
@@ -24,10 +23,8 @@ export const metadata: Metadata = {
   creator: site.name,
   publisher: site.name,
   category: "photography",
-  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
-    url: "/",
     siteName: site.name,
     title: site.title,
     description: site.description,
@@ -59,20 +56,17 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang={site.locale} className={`${inter.variable} dark`} suppressHydrationWarning>
       <head>
-        {/* Lets CSS hide the hero until GSAP animates it in; without JS everything stays visible. */}
+        {/* Lets CSS hide what GSAP will reveal (lib/page-motion.ts); without JS everything stays visible. */}
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
-        <noscript>
-          <style>{"[data-reveal],[data-fade-in]{opacity:1!important;transform:none!important}[data-loading-overlay]{display:none!important}"}</style>
-        </noscript>
       </head>
       <body>
         <a
           href="#main"
-          className="sr-only z-[100] rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:top-4 focus:left-4"
+          className="sr-only z-[100] bg-paper px-4 py-2 text-sm font-medium text-ink focus:not-sr-only focus:fixed focus:top-4 focus:left-4"
         >
           {ui.skipToContent}
         </a>
-        <MotionProvider>{children}</MotionProvider>
+        {children}
       </body>
     </html>
   );

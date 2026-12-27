@@ -3,7 +3,7 @@ import type { ClientsContent, StatsContent, TestimonialsContent } from "@/types/
 
 export const clients = {
   label: "Marques et artistes avec qui j'ai travaillé",
-  items: Object.values(media.clients).map((logo) => ({ name: logo.alt, logo })),
+  items: Object.values(media.clients).map((logo) => ({ name: logo.alt === "Logo client" ? "" : logo.alt, logo })),
 } satisfies ClientsContent;
 
 export const stats = {
