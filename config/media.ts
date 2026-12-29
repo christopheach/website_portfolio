@@ -105,7 +105,7 @@ export const media = {
     tourDiary: { src: placeholder("work-tour", 800, 1000), alt: "Artiste en coulisses avant un concert" },
   },
   about: {
-    portrait: { src: "/about/portrait.jpg", alt: "Portrait de Fayad Aiechou, souriant, un appareil photo à la main, devant un fond rose" },
+    portrait: { src: "/about/portrait.jpg", alt: "Portrait de Fayad Aiechou, souriant, un appareil photo à la main, en noir et blanc" },
   },
   avatars: {
     a1: { src: placeholder("avatar-1", 160, 160), alt: "" },

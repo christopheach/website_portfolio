@@ -11,6 +11,7 @@ export const services = {
   items: [
     {
       id: "campaign",
+      meta: "Photo ▪ Campaign",
       title: "Brand & campaign photography",
       paragraphs: [
         "Lookbooks, product launches and campaign imagery with a clear art direction, so every frame feels like it belongs to your brand.",
@@ -21,6 +22,7 @@ export const services = {
     },
     {
       id: "short-form",
+      meta: "Video ▪ 9/16",
       title: "Short films & reels",
       paragraphs: [
         "Vertical and horizontal films for Instagram, TikTok and YouTube, shot to hook in the first second and hold attention to the last.",
@@ -31,6 +33,7 @@ export const services = {
     },
     {
       id: "narrative",
+      meta: "Video ▪ 16/9",
       title: "Music videos & narrative",
       paragraphs: [
         "Music videos, short documentaries and brand stories with real cinematography: blocking, camera movement and light that serve the story.",
@@ -41,6 +44,7 @@ export const services = {
     },
     {
       id: "grading",
+      meta: "Photo & video",
       title: "Colour grading & retouching",
       paragraphs: [
         "Already have footage or photos? I grade and retouch them to one consistent look across a whole series.",

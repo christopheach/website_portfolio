@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { isAuthenticated } from "@/lib/auth";
-import { Card } from "@/components/ui/card";
 import { LoginForm } from "@/components/admin/login-form";
+import { LineLink } from "@/components/site/links";
+import { FitTitle } from "@/components/site/type";
 
 export const metadata: Metadata = { title: "Connexion" };
 
@@ -11,15 +12,15 @@ export default async function LoginPage() {
   if (await isAuthenticated()) redirect("/admin");
 
   return (
-    <main id="main" className="grid min-h-dvh place-items-center px-4">
-      <Card className="w-full max-w-sm">
-        <div className="space-y-1.5">
-          <p className="text-xs font-medium tracking-wide text-primary uppercase">Studio Cabines</p>
-          <h1 className="text-xl font-medium tracking-tight">Backoffice</h1>
-          <p className="text-sm text-muted-foreground">Connectez-vous pour gérer vos projets.</p>
-        </div>
+    <main id="main" className="gutter flex min-h-dvh flex-col justify-between gap-12 py-6">
+      <LineLink href="/" className="self-start">
+        Retour au site
+      </LineLink>
+      <div className="w-full max-w-110 space-y-8 self-center">
+        <p className="story">Connectez-vous pour gérer vos projets, votre journal et les textes du site.</p>
         <LoginForm />
-      </Card>
+      </div>
+      <FitTitle as="h1" text="Backoffice" />
     </main>
   );
 }

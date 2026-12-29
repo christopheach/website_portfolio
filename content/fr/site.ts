@@ -44,19 +44,20 @@ export const ui = {
 
 export const navigation = {
   links: [
-    { label: "Projets", href: "#work" },
-    { label: "Services", href: "#services" },
-    { label: "À propos", href: "#about" },
+    { label: "Projets", href: "/projets" },
+    { label: "À propos", href: "/a-propos" },
+    { label: "Journal", href: "/journal" },
+    { label: "Contact", href: "/contact" },
   ],
-  cta: { label: "Réserver un appel", href: "#contact" },
+  cta: { label: "Réserver un appel", href: "/contact" },
 } satisfies NavigationContent;
 
 export const footer = {
   tagline: "Photo et vidéo pour les marques, les artistes et les créateurs. Basé à Paris, disponible partout.",
   links: [
-    { label: "Projets", href: "#work" },
-    { label: "Services", href: "#services" },
-    { label: "Contact", href: "#contact" },
+    { label: "Projets", href: "/projets" },
+    { label: "Services", href: "/a-propos#services" },
+    { label: "Contact", href: "/contact" },
   ],
   copyright: "© {year} Studio Cabines. Tous droits réservés.",
   backToTop: "Retour en haut",

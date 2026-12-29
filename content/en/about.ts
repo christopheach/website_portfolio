@@ -9,18 +9,26 @@ export const process = {
   steps: [
     {
       title: "Brief & moodboard",
+      figure: "15 min",
+      points: ["Moodboard", "Shot list", "Schedule"],
       description: "A 15-minute call, then a moodboard, shot list and schedule for you to approve.",
     },
     {
       title: "Shoot day",
+      figure: "f/1.8",
+      points: ["Location", "Light", "Direction"],
       description: "I handle location, light and direction. You focus on being in front of the camera.",
     },
     {
       title: "Edit & grade",
+      figure: "24 fps",
+      points: ["Selects and retouching", "Sound and colour", "One round of notes"],
       description: "Selects, retouching, editing, sound and colour, with one round of notes included.",
     },
     {
       title: "Delivery",
+      figure: "48 h",
+      points: ["First selects", "Platform-ready exports", "Private gallery"],
       description: "High-resolution files and platform-ready exports in a private online gallery.",
     },
   ],

@@ -2,9 +2,8 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import { db, isDatabaseConfigured } from "@/lib/db";
-import type { WorkItem } from "@/types/content";
-import type { Project, ProjectInput } from "@/types/project";
+import { db, isDatabaseConfigured, readForSite } from "@/lib/db";
+import type { GalleryMedia, Project, ProjectInput } from "@/types/project";
 
 /**
  * Projects live in Postgres (table `projects`, see db/schema.sql). Images live on Zipline; only their URLs are kept here.
@@ -24,6 +23,9 @@ type ProjectRow = {
   cover_alt: string;
   duration: string | null;
   href: string | null;
+  year: number | null;
+  description: string;
+  gallery: GalleryMedia[];
   published: boolean;
   created_at: Date;
   updated_at: Date;
@@ -43,6 +45,9 @@ const COLUMNS = [
   "cover_alt",
   "duration",
   "href",
+  "year",
+  "description",
+  "gallery",
   "published",
 ] as const;
 
@@ -62,13 +67,17 @@ function fromRow(row: ProjectRow): Project {
     cover: { url: row.cover_url, fileId: row.cover_file_id ?? undefined, alt: row.cover_alt },
     duration: row.duration ?? undefined,
     href: row.href ?? undefined,
+    year: row.year ?? undefined,
+    // The site can run before `db:migrate` has added these columns.
+    description: row.description ?? "",
+    gallery: row.gallery ?? [],
     published: row.published,
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
   };
 }
 
-function toColumns(input: ProjectInput): Record<(typeof COLUMNS)[number], string | boolean | null> {
+function toColumns(input: ProjectInput) {
   return {
     title: input.title,
     category: input.category,
@@ -82,8 +91,11 @@ function toColumns(input: ProjectInput): Record<(typeof COLUMNS)[number], string
     cover_alt: input.cover.alt,
     duration: input.duration ?? null,
     href: input.href ?? null,
+    year: input.year ?? null,
+    description: input.description,
+    gallery: db().json(input.gallery),
     published: input.published,
-  };
+  } satisfies Record<(typeof COLUMNS)[number], unknown>;
 }
 
 export async function listProjects() {
@@ -126,56 +138,32 @@ export async function deleteProject(id: string) {
   return row ? fromRow(row) : null;
 }
 
-/** Swaps a project with its neighbour in the display order. */
-export async function moveProject(id: string, direction: "up" | "down") {
-  return db().begin(async (sql) => {
+/** Saves the display order. Projects missing from `ids` (added meanwhile in another tab) go first, like any new project. */
+export async function reorderProjects(ids: string[]) {
+  await db().begin(async (sql) => {
     // Lock the whole ordering so concurrent moves can't interleave.
-    const rows = await sql<{ id: string; position: number }[]>`
-      SELECT id, position FROM projects ORDER BY position, created_at DESC FOR UPDATE
-    `;
-    const from = rows.findIndex((row) => row.id === id);
-    const to = direction === "up" ? from - 1 : from + 1;
-    if (from === -1 || to < 0 || to >= rows.length) return false;
-
-    // Renumber the list densely so swapping two rows always changes the order (even after ties).
-    const order = rows.map((row) => row.id);
-    [order[from], order[to]] = [order[to], order[from]];
-    const values = order.map((rowId, index) => [rowId, index] as const);
+    const rows = await sql<{ id: string }[]>`SELECT id FROM projects ORDER BY position, created_at DESC FOR UPDATE`;
+    const current = rows.map((row) => row.id);
+    const wanted = [...new Set(ids)].filter((id) => current.includes(id));
+    const order = [...current.filter((id) => !wanted.includes(id)), ...wanted];
+    if (order.length === 0) return;
+    const values = order.map((id, index) => [id, index] as const);
     await sql`
       UPDATE projects SET position = v.position::int
       FROM (VALUES ${sql(values)}) AS v(id, position)
       WHERE projects.id = v.id::uuid
     `;
-    return true;
   });
 }
 
-export function toWorkItem(project: Project): WorkItem {
-  return {
-    id: project.id,
-    title: project.title,
-    category: project.category,
-    kind: project.kind,
-    duration: project.category === "film" ? project.duration : undefined,
-    href: project.href,
-    client: {
-      name: project.client.name,
-      verified: project.client.verified,
-      // Decorative next to the name. Personal projects get the studio's mark; empty src = striped placeholder.
-      avatar: { src: project.client.avatar?.url ?? (project.kind === "personal" ? "/icon.svg" : ""), alt: "" },
-    },
-    image: { src: project.cover.url, alt: project.cover.alt },
-  };
-}
-
-/** Published projects for the home page, or null when none exist yet (the site then keeps its sample projects). */
-export async function getPublishedWorkItems(): Promise<WorkItem[] | null> {
+/** Published projects, or null when none exist yet (the site then keeps its sample projects). */
+export async function getPublishedProjects(): Promise<Project[] | null> {
   if (!isDatabaseConfigured()) {
     console.warn("[projects] DATABASE_URL is not set: showing the sample projects.");
     return null;
   }
-  const rows = await db()<ProjectRow[]>`
-    SELECT * FROM projects WHERE published ORDER BY position, created_at DESC
-  `;
-  return rows.length > 0 ? rows.map(fromRow).map(toWorkItem) : null;
+  return readForSite("projects", async () => {
+    const rows = await db()<ProjectRow[]>`SELECT * FROM projects WHERE published ORDER BY position, created_at DESC`;
+    return rows.length > 0 ? rows.map(fromRow) : null;
+  });
 }

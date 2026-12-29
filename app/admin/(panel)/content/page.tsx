@@ -1,71 +1,50 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronRightIcon } from "lucide-react";
 
 import { isDatabaseConfigured } from "@/lib/db";
-import { EDITABLE_SECTIONS, listEditedSections } from "@/lib/site-content";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
+import { EDITABLE_SECTIONS, listEditedSections, SECTION_GROUPS } from "@/lib/site-content";
+import { Notice, PageHead } from "@/components/admin/ui";
+import { Tag } from "@/components/site/type";
 
 export const metadata: Metadata = { title: "Contenu du site" };
 
-const dateFormat = new Intl.DateTimeFormat("fr-FR", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Europe/Paris",
-});
+const dateFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeZone: "Europe/Paris" });
 
 export default async function AdminContentPage() {
   const edited = await listEditedSections();
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-medium tracking-tight">Contenu du site</h1>
-        <p className="text-sm text-muted-foreground">
-          Textes, images et vidéos de la page d&apos;accueil, section par section. Chaque enregistrement met le site à
-          jour immédiatement.
-        </p>
-      </div>
-
+    <>
+      <PageHead title="Contenu" text="Les textes, photos et vidéos du site, rangés par page." />
       {!isDatabaseConfigured() && (
-        <Card variant="muted" size="sm" className="text-sm text-destructive">
-          La base de données n&apos;est pas configurée (DATABASE_URL) : les modifications ne pourront pas être
-          enregistrées.
-        </Card>
+        <Notice>La base de données n&apos;est pas configurée (DATABASE_URL) : rien ne pourra être enregistré.</Notice>
       )}
-
-      <ul className="space-y-2">
-        {EDITABLE_SECTIONS.map((section) => {
-          const updatedAt = edited.get(section.key);
-          return (
-            <li key={section.key}>
-              <Link
-                href={`/admin/content/${section.key}`}
-                className="group block rounded-xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"
-              >
-                <Card
-                  size="none"
-                  className="flex-row items-center gap-4 p-4 transition-colors group-hover:bg-secondary"
-                >
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium">{section.label}</span>
-                      {updatedAt && (
-                        <Badge variant="secondary" size="sm">
-                          Modifié le {dateFormat.format(updatedAt)}
-                        </Badge>
-                      )}
-                    </div>
-                    <p className="text-sm text-muted-foreground">{section.description}</p>
-                  </div>
-                  <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-                </Card>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
+      {Object.entries(SECTION_GROUPS).map(([group, label]) => (
+        <section key={group} className="gutter grid gap-4 border-b border-line py-8 tab:grid-cols-[1fr_3fr] tab:gap-10 tab:py-12">
+          <h2>
+            <Tag>{label}</Tag>
+          </h2>
+          <ul className="border-t border-line">
+            {EDITABLE_SECTIONS.filter((section) => section.group === group).map((section) => {
+              const updatedAt = edited.get(section.key);
+              return (
+                <li key={section.key} className="border-b border-line">
+                  <Link
+                    href={`/admin/content/${section.key}`}
+                    className="group grid gap-x-10 gap-y-2 py-5 transition-[padding,background-color,color] duration-500 ease-swift hover:bg-paper hover:px-4 hover:text-ink desk:grid-cols-[1fr_1fr_auto] desk:items-center"
+                  >
+                    <span className="display text-[2rem] tab:text-[2.5rem]">{section.label}</span>
+                    <span className="copy text-mute transition-colors duration-500 group-hover:text-ink-mute">{section.description}</span>
+                    <span className="mono text-mute transition-colors duration-500 group-hover:text-ink-mute desk:w-44 desk:text-right">
+                      {updatedAt ? `Modifié le ${dateFormat.format(updatedAt)}` : "Contenu d'origine"}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+    </>
   );
 }

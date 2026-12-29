@@ -1,92 +1,113 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BadgeCheckIcon, ImageIcon, PlusIcon } from "lucide-react";
 
+import { getDictionary } from "@/content";
+import { isDatabaseConfigured } from "@/lib/db";
+import { listPosts } from "@/lib/posts";
 import { listProjects } from "@/lib/projects";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { ProjectRowActions } from "@/components/admin/project-row-actions";
+import { Notice, PageHead } from "@/components/admin/ui";
+import { Disc } from "@/components/site/links";
+import { SquareList } from "@/components/site/rows";
+import { Tag } from "@/components/site/type";
 
-export const metadata: Metadata = { title: "Projets" };
+export const metadata: Metadata = { title: "Accueil" };
 
-export default async function AdminProjectsPage() {
-  const projects = await listProjects();
-  const publishedCount = projects.filter((project) => project.published).length;
+/** Where to go for the most common changes. */
+const GUIDE = [
+  { task: "La grande photo d'accueil", place: "Contenu ▪ Haut de page", href: "/admin/content/hero" },
+  { task: "Les vidéos en tête du site", place: "Contenu ▪ Vidéos à la une", href: "/admin/content/featured" },
+  { task: "L'ordre des projets", place: "Projets", href: "/admin/projects" },
+  { task: "Mon portrait et ma présentation", place: "Contenu ▪ Présentation", href: "/admin/content/about" },
+  { task: "Mes services", place: "Contenu ▪ Services", href: "/admin/content/services" },
+  { task: "Les logos des clients", place: "Contenu ▪ Clients", href: "/admin/content/clients" },
+  { task: "Mes jours et horaires d'appel", place: "Contenu ▪ Réservation", href: "/admin/content/booking" },
+  { task: "Les questions fréquentes", place: "Contenu ▪ FAQ", href: "/admin/content/faq" },
+];
+
+const TIPS = [
+  "Enregistrer suffit : le site est à jour tout de suite.",
+  "Pas sûr ? Gardez le projet ou l'article en brouillon.",
+  "« Contenu d'origine » annule toutes vos modifications d'une section.",
+  "Fermez la session sur un ordinateur partagé.",
+];
+
+const count = (published: number, total: number) =>
+  total === 0 ? "Aucun pour l'instant" : `${published} en ligne${total > published ? ` ▪ ${total - published} en brouillon` : ""}`;
+
+export default async function AdminHomePage() {
+  const { site } = getDictionary();
+  const [projects, posts] = isDatabaseConfigured() ? await Promise.all([listProjects(), listPosts()]) : [[], []];
+  const [onlineProjects, onlinePosts] = [projects, posts].map((list) => list.filter((item) => item.published).length);
+
+  const actions = [
+    { title: "Ajouter un projet", note: count(onlineProjects, projects.length), href: "/admin/projects/new" },
+    { title: "Écrire un article", note: count(onlinePosts, posts.length), href: "/admin/journal/new" },
+    { title: "Changer un texte ou une photo", note: "Toutes les pages", href: "/admin/content" },
+  ];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-medium tracking-tight">Projets</h1>
-          <p className="text-sm text-muted-foreground">
-            {projects.length === 0
-              ? "Les projets ajoutés ici apparaissent dans la section « Projets » du site."
-              : `${publishedCount} publié${publishedCount > 1 ? "s" : ""} sur ${projects.length}. L'ordre ci-dessous est celui du site.`}
-          </p>
-        </div>
-        <Button asChild>
-          <Link href="/admin/projects/new">
-            <PlusIcon aria-hidden />
-            Nouveau projet
-          </Link>
-        </Button>
-      </div>
+    <>
+      <PageHead title={`Bonjour ${site.shortName}`} text="Tout ce qui s'affiche sur le site se change ici." />
 
-      {projects.length === 0 ? (
-        <Card variant="muted" className="items-center py-14 text-center">
-          <ImageIcon aria-hidden className="size-8 text-muted-foreground" />
-          <div className="space-y-1">
-            <p className="font-medium">Aucun projet pour l&apos;instant</p>
-            <p className="text-sm text-muted-foreground">
-              Tant qu&apos;aucun projet n&apos;est publié, le site affiche les projets d&apos;exemple.
+      {!isDatabaseConfigured() && (
+        <Notice>La base de données n&apos;est pas configurée (DATABASE_URL) : rien ne pourra être enregistré.</Notice>
+      )}
+      {onlineProjects === 0 && (
+        <Notice link={{ href: "/admin/projects/new", label: "Ajouter un projet" }}>
+          Le site montre des projets d&apos;exemple. Ils disparaissent dès que vous publiez le vôtre.
+        </Notice>
+      )}
+      {onlinePosts === 0 && (
+        <Notice link={{ href: "/admin/journal/new", label: "Écrire un article" }}>
+          Le journal montre des articles d&apos;exemple. Ils disparaissent dès que vous publiez le vôtre.
+        </Notice>
+      )}
+
+      <ul className="grid border-b border-line tab:grid-cols-3">
+        {actions.map((action) => (
+          <li key={action.href} className="border-line max-tab:border-b max-tab:last:border-b-0 tab:border-r tab:last:border-r-0">
+            <Link
+              href={action.href}
+              className="group flex h-full items-end justify-between gap-6 p-4 transition-colors duration-500 ease-swift hover:bg-paper hover:text-ink focus-visible:-outline-offset-4! tab:min-h-72 tab:flex-col tab:items-stretch tab:p-6"
+            >
+              <span className="mono text-mute transition-colors duration-500 group-hover:text-ink-mute max-tab:hidden">{action.note}</span>
+              <span className="flex w-full items-end justify-between gap-4">
+                <span className="display text-[2.25rem] text-balance desk:text-[3.5rem]">{action.title}</span>
+                <Disc />
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+
+      <div className="gutter grid gap-12 py-12 desk:grid-cols-[2fr_1fr] desk:gap-16">
+        <section>
+          <Tag className="pb-4">Je veux changer…</Tag>
+          <ul className="border-t border-line">
+            {GUIDE.map((row) => (
+              <li key={row.task} className="border-b border-line">
+                <Link
+                  href={row.href}
+                  className="group flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-4 transition-[padding,background-color,color] duration-500 ease-swift hover:bg-paper hover:px-4 hover:text-ink"
+                >
+                  <span className="display text-[1.75rem] tab:text-[2rem]">{row.task}</span>
+                  <span className="mono text-mute transition-colors duration-500 group-hover:text-ink-mute">{row.place}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section>
+          <Tag className="pb-4">Bon à savoir</Tag>
+          <div className="space-y-8 border-t border-line pt-5">
+            <SquareList items={TIPS} className="space-y-4" />
+            <p className="copy text-mute">
+              L&apos;e-mail, les réseaux sociaux et le mot de passe ne se changent pas ici : demandez à la personne qui
+              s&apos;occupe du site.
             </p>
           </div>
-        </Card>
-      ) : (
-        <ul className="space-y-3">
-          {projects.map((project, index) => (
-            <li key={project.id}>
-              <Card size="none" className="flex-row items-center gap-4 p-3">
-                <img
-                  src={project.cover.url}
-                  alt=""
-                  className="aspect-[4/5] w-14 shrink-0 rounded-md bg-muted object-cover"
-                  loading="lazy"
-                />
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Link href={`/admin/projects/${project.id}`} className="truncate font-medium hover:underline">
-                      {project.title}
-                    </Link>
-                    <Badge variant="secondary" size="sm">
-                      {project.category === "film" ? "Vidéo" : "Photo"}
-                    </Badge>
-                    {!project.published && (
-                      <Badge variant="outline" size="sm" className="text-muted-foreground">
-                        Masqué
-                      </Badge>
-                    )}
-                  </div>
-                  <p className="flex items-center gap-1 truncate text-sm text-muted-foreground">
-                    {project.kind === "personal" ? "Projet personnel" : project.client.name || "Projet client"}
-                    {project.kind === "client" && project.client.name && project.client.verified && (
-                      <BadgeCheckIcon aria-label="Client vérifié" className="size-3.5 text-primary" />
-                    )}
-                  </p>
-                </div>
-                <ProjectRowActions
-                  id={project.id}
-                  title={project.title}
-                  published={project.published}
-                  isFirst={index === 0}
-                  isLast={index === projects.length - 1}
-                />
-              </Card>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+        </section>
+      </div>
+    </>
   );
 }

@@ -6,6 +6,9 @@ export type StoredMedia = {
   fileId?: string;
 };
 
+/** A photo of a project or article gallery. */
+export type GalleryMedia = StoredMedia & { alt: string };
+
 /** A project managed from the backoffice (/admin) and shown in the "Projets" section. */
 export type Project = {
   id: string;
@@ -23,6 +26,12 @@ export type Project = {
   duration?: string;
   /** Optional link opened when the card is clicked (YouTube, Instagram, case study…). */
   href?: string;
+  /** Shown next to the category. Empty = not shown. */
+  year?: number;
+  /** Text of the project page. */
+  description: string;
+  /** Photos of the project page. */
+  gallery: GalleryMedia[];
   /** Hidden projects stay in the backoffice but are not shown on the site. */
   published: boolean;
   createdAt: string;

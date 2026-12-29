@@ -4,7 +4,7 @@ import type { WorkContent } from "@/types/content";
 export const work = {
   id: "work",
   eyebrow: "Projets",
-  title: "Projets choisis",
+  title: "Mes Projets",
   description: "Campagnes, portraits et films réalisés ces deux dernières années.",
   filterLabel: "Filtrer les projets",
   filters: [

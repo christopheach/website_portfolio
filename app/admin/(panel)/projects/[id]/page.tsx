@@ -2,19 +2,24 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { getProject } from "@/lib/projects";
+import { getShowcase } from "@/lib/showcase";
 import { ProjectForm } from "@/components/admin/project-form";
+import { PageHead, SiteButton } from "@/components/admin/ui";
 
 export const metadata: Metadata = { title: "Modifier le projet" };
 
 export default async function EditProjectPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const project = await getProject(id);
+  const [project, showcase] = await Promise.all([getProject(id), getShowcase()]);
   if (!project) notFound();
+  const online = showcase.find((item) => item.id === id);
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <h1 className="text-2xl font-medium tracking-tight">Modifier « {project.title} »</h1>
+    <>
+      <PageHead title={project.title} back={{ href: "/admin/projects", label: "Projets" }}>
+        {online && <SiteButton href={`/projets/${online.slug}`} />}
+      </PageHead>
       <ProjectForm key={project.updatedAt} project={project} />
-    </div>
+    </>
   );
 }

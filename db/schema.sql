@@ -41,3 +41,30 @@ CREATE TABLE IF NOT EXISTS site_content (
   data       jsonb NOT NULL,
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- 2026-12: project pages (/projets/<slug>): year, text and photo gallery.
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS year integer;
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS description text NOT NULL DEFAULT '';
+-- Array of { "url", "fileId"?, "alt" }, in display order.
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS gallery jsonb NOT NULL DEFAULT '[]';
+
+-- Journal articles (/journal). The site shows its starter articles until one is published here.
+CREATE TABLE IF NOT EXISTS posts (
+  id            uuid PRIMARY KEY,
+  slug          text NOT NULL UNIQUE,
+  title         text NOT NULL,
+  category      text NOT NULL,
+  excerpt       text NOT NULL,
+  -- Paragraphs separated by a blank line; "## " starts a subtitle, "> " a quote.
+  body          text NOT NULL DEFAULT '',
+  cover_url     text NOT NULL,
+  cover_file_id text,
+  cover_alt     text NOT NULL,
+  gallery       jsonb NOT NULL DEFAULT '[]',
+  published_on  date NOT NULL,
+  published     boolean NOT NULL DEFAULT true,
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  updated_at    timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS posts_published_on_idx ON posts (published_on DESC);

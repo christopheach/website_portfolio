@@ -4,54 +4,49 @@
 @custom-variant dark (&:is(.dark *));
 
 /* ------------------------------------------------------------------ */
-/* Design tokens. The site is dark-only, so :root holds the one theme. */
+/* Design tokens, shared by the public site and the backoffice.         */
 /* ------------------------------------------------------------------ */
 :root {
-  --radius: 0.75rem;
-
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.97 0 0);
-
-  --card: oklch(0.175 0 0);
-  --card-foreground: oklch(0.97 0 0);
-  --popover: oklch(0.175 0 0);
-  --popover-foreground: oklch(0.97 0 0);
-
-  --primary: oklch(0.62 0.235 28);
-  --primary-foreground: oklch(0.99 0 0);
-
-  --secondary: oklch(0.225 0 0);
-  --secondary-foreground: oklch(0.97 0 0);
-
-  --muted: oklch(0.205 0 0);
-  --muted-foreground: oklch(0.68 0 0);
-
-  --accent: oklch(0.25 0 0);
-  --accent-foreground: oklch(0.97 0 0);
-
-  --destructive: oklch(0.6 0.22 25);
-  --success: oklch(0.72 0.17 150);
-
-  --border: oklch(1 0 0 / 8%);
-  --input: oklch(1 0 0 / 12%);
-  --ring: oklch(0.62 0.235 28 / 70%);
-
-  /* Brand extras */
-  --surface: oklch(0.16 0 0);
-  --surface-highlight: oklch(1 0 0 / 4%);
-  --glow: oklch(0.52 0.22 27);
-  --stripe: oklch(1 0 0 / 4.5%);
+  --radius: 0px;
+  --background: #0e0e0e;
+  --foreground: #edeae3;
+  --card: #0e0e0e;
+  --primary: #edeae3;
+  --primary-foreground: #0e0e0e;
+  --secondary: #161616;
+  --secondary-foreground: #edeae3;
+  --muted: #161616;
+  --muted-foreground: #8a8a85;
+  --accent: #262626;
+  --accent-foreground: #edeae3;
+  --destructive: #ff6a4d;
+  --border: rgb(237 234 227 / 0.14);
+  --input: rgb(237 234 227 / 0.24);
+  --ring: rgb(237 234 227 / 0.7);
+  --surface: #0e0e0e;
 }
 
 @theme inline {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  /* Screens: phone < 810px <= tablet < 1200px <= desktop. */
+  --breakpoint-tab: 50.625rem;
+  --breakpoint-desk: 75rem;
+  --color-ink: #0e0e0e;
+  --color-paper: #edeae3;
+  --color-panel: #161616;
+  --color-mute: #8a8a85;
+  --color-ink-mute: rgb(14 14 14 / 0.62);
+  --color-line: rgb(237 234 227 / 0.14);
+  --color-ink-line: rgb(14 14 14 / 0.16);
+  --ease-swift: cubic-bezier(0.2, 0.7, 0.1, 1);
+  --font-display: var(--font-sofia), "Arial Narrow", sans-serif;
+  --font-mono: var(--font-martian), ui-monospace, monospace;
+  --font-text: var(--font-hanken), ui-sans-serif, sans-serif;
+
+  --font-sans: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
@@ -61,13 +56,10 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
-  --color-success: var(--success);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-surface: var(--surface);
-  --color-surface-highlight: var(--surface-highlight);
-  --color-glow: var(--glow);
 
   --radius-sm: calc(var(--radius) - 6px);
   --radius-md: calc(var(--radius) - 4px);
@@ -75,28 +67,9 @@
   --radius-xl: calc(var(--radius) + 4px);
   --radius-2xl: calc(var(--radius) + 10px);
 
-  --animate-marquee: marquee var(--marquee-duration, 40s) linear infinite;
-  --animate-rec: rec 1.2s steps(2, jump-none) infinite;
-  /* Stays lit, then blinks once every 5 seconds. */
-  --animate-blink-5s: blink-5s 5s ease-in-out infinite;
-
-  @keyframes marquee {
-    from { transform: translateX(0); }
-    to { transform: translateX(calc(-50% - var(--marquee-gap, 1rem) / 2)); }
-  }
-  @keyframes blink-5s {
-    0%, 88%, 100% { opacity: 1; }
-    92%, 96% { opacity: 0.1; }
-  }
-  @keyframes rec {
-    0% { opacity: 1; }
-    100% { opacity: 0.2; }
-  }
-
-  /* Loading states (components/ui/spinner.tsx, project cards). */
+  /* Loading state (components/ui/spinner.tsx). */
   --animate-aperture: aperture 1.4s cubic-bezier(0.5, 0.15, 0.5, 0.85) infinite;
   --animate-focus-ring: focus-ring 1.6s ease-out infinite;
-  --animate-shimmer: shimmer 1.8s ease-in-out infinite;
 
   @keyframes aperture {
     to { transform: rotate(360deg); }
@@ -106,10 +79,6 @@
     0% { transform: scale(1.9); opacity: 0; }
     35% { opacity: 0.45; }
     100% { transform: scale(1); opacity: 0; }
-  }
-  @keyframes shimmer {
-    from { transform: translateX(-100%); }
-    to { transform: translateX(100%); }
   }
 }
 
@@ -121,8 +90,7 @@
     /* 16px up to 1920px wide, then grows gently (max 20px) so large screens keep the same proportions. */
     font-size: clamp(100%, 0.5vw + 0.4rem, 125%);
     color-scheme: dark;
-    scroll-behavior: smooth;
-    scroll-padding-top: 6rem;
+    scroll-padding-top: 4rem;
   }
   body {
     @apply bg-background text-foreground font-sans antialiased;
@@ -132,31 +100,176 @@
     background: var(--primary);
     color: var(--primary-foreground);
   }
-  @media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
+}
+
+/* Big condensed capitals. */
+@utility display {
+  font-family: var(--font-sofia), "Arial Narrow", sans-serif;
+  font-weight: 900;
+  line-height: 0.9;
+  text-transform: uppercase;
+}
+/* Small typewriter text. */
+@utility mono {
+  font-family: var(--font-martian), ui-monospace, monospace;
+  font-size: 0.75rem;
+  line-height: 1.6;
+}
+/* Small typewriter capitals: links, buttons, tags. */
+@utility caps {
+  font-family: var(--font-martian), ui-monospace, monospace;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+/* Running text: `copy` for short blocks, `story` for articles. */
+@utility copy {
+  font-family: var(--font-hanken), ui-sans-serif, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+@utility story {
+  font-family: var(--font-hanken), ui-sans-serif, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  @variant tab {
+    font-size: 1.25rem;
+  }
+}
+/* Side margins of every page. */
+@utility gutter {
+  padding-inline: 1rem;
+  @variant tab {
+    padding-inline: 1.25rem;
+  }
+  @variant desk {
+    padding-inline: 1.5rem;
+  }
+}
+/* One line under a link, drawn from the left on hover. Goes inside a `group`. */
+@utility draw-line {
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.6s var(--ease-swift);
+  @media (hover: hover) {
+    &:is(:where(.group):hover *) {
+      transform: scaleX(1);
+      transform-origin: left;
+    }
+  }
+  &:is(:where(.group):focus-visible *) {
+    transform: scaleX(1);
+    transform-origin: left;
   }
 }
 
-/* Centred page column used by every section. */
-@utility container-page {
-  width: 100%;
-  margin-inline: auto;
-  padding-inline: clamp(1rem, 3vw, 3.5rem);
+/* Backoffice: form parts from components/ui speak in small typewriter capitals, like the site's own links. */
+.admin :is([data-slot="button"], [data-slot="label"], [data-slot="toggle-group-item"]) {
+  font-family: var(--font-martian), ui-monospace, monospace;
+  font-size: 0.6875rem;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+/* 16px: below that, iPhones zoom in when a field is tapped. */
+.admin :is(input, textarea) {
+  font-size: 1rem;
+}
+.admin [data-slot="label"] {
+  display: block;
+}
+/* One outline on the edge of the field, instead of an outline around a ring. */
+.admin :is(input, textarea):focus-visible {
+  outline-offset: -1px;
+  box-shadow: none;
+}
+.admin .lucide {
+  stroke-width: 1.5;
 }
 
-/* Diagonal hatching used by the template for empty media areas. */
-@utility bg-stripes {
-  background-image: repeating-linear-gradient(-45deg, var(--stripe) 0 1px, transparent 1px 11px);
+:is([data-slot="button"], [data-slot="calendar-day"]) {
+  box-shadow: none;
 }
-
-/* Soft top highlight on raised surfaces. */
-@utility surface-sheen {
-  background-image: linear-gradient(180deg, var(--surface-highlight), transparent 45%);
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
 }
-
-/* Hero items start hidden only when motion is allowed and JS runs (GSAP reveals them). */
+/* Content revealed by GSAP (lib/page-motion.ts) starts hidden only when motion is allowed and JS runs. */
 @media (prefers-reduced-motion: no-preference) {
-  .js [data-hero-item] {
+  .js [data-rise] {
     opacity: 0;
   }
+  /* The menu bar drops in once, when the site opens. */
+  .js [data-nav-bar] {
+    animation: nav-bar 0.7s cubic-bezier(0.88, 0, 0.69, 1) 0.3s backwards;
+  }
+}
+@keyframes nav-bar {
+  from {
+    transform: translateY(-100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* Lenis (smooth scrolling) */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-stopped {
+  overflow: clip;
+}
+
+/* Scrollbar: a thin line (components/site/scrollbar.tsx) instead of the browser's. Touch screens keep their own. */
+html:has(.site) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-mute) var(--color-ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  html.js:has(.site) {
+    scrollbar-width: none;
+  }
+  html.js:has(.site)::-webkit-scrollbar {
+    display: none;
+  }
+  .js [data-scrollbar] {
+    display: block;
+  }
+}
+
+/* Page change: the new page wipes over the old one from the bottom left (components/site/page-transitions.tsx). */
+@property --wipe {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+@keyframes wipe {
+  from {
+    --wipe: 0%;
+  }
+  to {
+    --wipe: 130%;
+  }
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  animation: none;
+}
+::view-transition-new(root) {
+  mask-image: linear-gradient(50deg, #000 calc(var(--wipe) - 30%), transparent var(--wipe));
+  animation: wipe 0.8s cubic-bezier(0.27, 0, 0.51, 1) both;
 }

@@ -5,7 +5,6 @@ import Image from "next/image";
 
 import type { VideoAsset } from "@/config/media";
 import { cn } from "@/lib/utils";
-import { Spinner } from "@/components/ui/spinner";
 
 type BackgroundVideoProps = {
   video: VideoAsset;
@@ -22,13 +21,11 @@ type BackgroundVideoProps = {
  * - nothing is downloaded up front (`preload="none"`), only the optimised poster image, lazily;
  * - near the viewport it picks the phone or desktop file and plays; off-screen it pauses;
  * - playback is started from JS, which also works where the `autoplay` attribute is blocked or ignored;
- * - with "reduce motion" turned on, the poster stays and the video never loads;
- * - while it is fetching or stalls, a small aperture spinner shows in the corner.
+ * - with "reduce motion" turned on, the poster stays and the video never loads.
  */
 export function BackgroundVideo({ video, className, sizes = "100vw", label }: BackgroundVideoProps) {
   const ref = React.useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = React.useState(false);
-  const [buffering, setBuffering] = React.useState(false);
 
   React.useEffect(() => {
     const element = ref.current;
@@ -40,14 +37,10 @@ export function BackgroundVideo({ video, className, sizes = "100vw", label }: Ba
         if (entry.isIntersecting && !reducedMotion.matches) {
           // Set as a property too: some browsers only honour the property for autoplay rules.
           element.muted = true;
-          if (element.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) setBuffering(true);
-          element.play().catch(() => {
-            // Blocked (e.g. iOS Low Power Mode): the poster stays visible.
-            setBuffering(false);
-          });
+          // Blocked (e.g. iOS Low Power Mode): the poster stays visible.
+          element.play().catch(() => {});
         } else {
           element.pause();
-          setBuffering(false);
         }
       },
       // Start a little before it appears, so the first frames are ready when it does.
@@ -76,12 +69,7 @@ export function BackgroundVideo({ video, className, sizes = "100vw", label }: Ba
         playsInline
         preload="none"
         disablePictureInPicture
-        onPlaying={() => {
-          setPlaying(true);
-          setBuffering(false);
-        }}
-        onWaiting={() => setBuffering(true)}
-        onError={() => setBuffering(false)}
+        onPlaying={() => setPlaying(true)}
         className="absolute inset-0 size-full object-cover"
       >
         {/* The first <source> whose media query matches is used; browsers that ignore `media` take the small file. */}
@@ -99,13 +87,6 @@ export function BackgroundVideo({ video, className, sizes = "100vw", label }: Ba
             "pointer-events-none object-cover transition-opacity duration-500 motion-reduce:transition-none",
             playing && "opacity-0",
           )}
-        />
-      )}
-      {buffering && (
-        <Spinner
-          tone="overlay"
-          label=""
-          className="absolute right-3 bottom-3 z-1 opacity-90 motion-safe:animate-in motion-safe:fade-in-0 md:right-4 md:bottom-4"
         />
       )}
     </div>

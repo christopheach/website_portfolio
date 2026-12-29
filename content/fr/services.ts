@@ -1,7 +1,7 @@
 import { media, videoAsset } from "@/config/media";
 import type { ServicesContent } from "@/types/content";
 
-const bookShoot = { label: "Réserver un tournage", href: "#contact" };
+const bookShoot = { label: "Réserver un tournage", href: "/contact" };
 
 export const services = {
   id: "services",
@@ -11,6 +11,7 @@ export const services = {
   items: [
     {
       id: "campaign",
+      meta: "Photo ▪ Campagne",
       title: "Photographie de marque et de campagne",
       paragraphs: [
         "Lancements de produits et visuels de campagne avec une direction artistique claire, pour que chaque image appartienne à votre marque.",
@@ -21,6 +22,7 @@ export const services = {
     },
     {
       id: "short-form",
+      meta: "Vidéo ▪ 9/16",
       title: "Vidéos courtes ( TikTok - Instagram )",
       paragraphs: [
         "Des vidéos tournées pour accrocher dès la première seconde et retenir l'attention jusqu'à la dernière.",
@@ -31,6 +33,7 @@ export const services = {
     },
     {
       id: "narrative",
+      meta: "Vidéo ▪ 16/9",
       title: "Clips et fiction",
       paragraphs: [
         "Clips, courts documentaires et films de marque avec une vraie image de cinéma : mise en place, mouvements de caméra et lumière au service de l'histoire.",
@@ -41,6 +44,7 @@ export const services = {
     },
     {
       id: "grading",
+      meta: "Photo & vidéo",
       title: "Étalonnage, retouche et montage vidéos",
       paragraphs: [
         "Vous avez déjà des vidéos ou des photos ? Je les étalonne et les retouche pour obtenir un rendu cohérent sur toute une série.",
