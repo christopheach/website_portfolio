@@ -30,7 +30,7 @@ The old addresses `/les-secrets-de-loly` and `/projet-personnel` redirect to the
 | `content/fr/*.ts` | Default texts, typed by `types/content.ts`. Edits made in the backoffice replace them. |
 | `config/media.ts` | Every image and video path. |
 | `config/galleries.ts` | Starter photos of the project pages, used until a project has its own in the backoffice. |
-| `app/globals.css` | Design tokens and type styles (`display`, `mono`, `caps`, `copy`, `story`). `.site` holds the public look, `:root` the backoffice. |
+| `app/globals.css` | Design tokens and type styles (`display`, `mono`, `caps`, `copy`, `story`), shared by the site and the backoffice. |
 | `components/site` | Everything the public pages are made of. |
 | `components/admin`, `components/ui` | Backoffice screens and shared form components (shadcn conventions). |
 
@@ -71,10 +71,16 @@ picks the phone or desktop file, plays it from JS and pauses it off-screen. With
 
 ## Backoffice (`/admin`)
 
-- **Projets**: add, edit, hide, reorder and delete projects, with the year, text and photos of their page. Sample projects are
-  shown until at least one is published.
-- **Journal**: write articles (`## ` starts a subtitle, `> ` a quote).
-- **Contenu**: every text of the site, the featured videos, services, clients and FAQ (`lib/site-content.ts`).
+Made to be used without this document: its home page says where to change what. It has the look of the public site.
+
+- **Accueil**: shortcuts, what is still sample content, and a "Je veux changer…" guide.
+- **Projets**: add, edit, hide, reorder (drag or arrows) and delete projects, with the year, text and photos of their page.
+  A video project takes a YouTube, Vimeo or .mp4 link. Sample projects are shown until at least one is published.
+- **Journal**: write articles, with buttons for subtitles (`## `) and quotes (`> `) and a preview.
+- **Contenu**: listed by page of the site, every text of the site, the featured videos, services, clients and FAQ (`lib/site-content.ts`).
+
+**Vidéos à la une** take an uploaded file (plays silently in the background) or a YouTube link: the site then shows the
+YouTube cover, and the player loads on the project page once the visitor presses play (`lib/video-embed.ts`).
 
 How it works:
 
@@ -84,7 +90,9 @@ How it works:
   `db/schema.sql`. `npm run start` applies it automatically first (`prestart`); run `npm run db:migrate` yourself
   when using `next dev` or another start command. It is safe to re-run.
 - **Auth** is a single password (`ADMIN_PASSWORD`) with a signed httpOnly cookie (`lib/auth.ts`, 7 days).
-- Pages are static; saving refreshes all of them right away.
+- **Not editable there**: the e-mail address and social links (`content/fr/site.ts`) and the password (environment).
+- Public pages are rendered on every visit, never cached, so a saved edit shows at once on every server. Images and
+  videos stay cached: a new upload gets a new URL. If the database is unreachable, the last content read is shown.
 
 Copy `.env.example` to `.env.local` and fill in the Zipline, database and admin values.
 

@@ -20,8 +20,8 @@ export default async function HomePage() {
   const { pages } = t;
 
   // One wide video, two photo projects side by side, another wide video: whatever is missing is filled in order.
-  const videos = projects.filter((project) => project.video);
-  const photos = projects.filter((project) => !project.video);
+  const videos = projects.filter((project) => project.featured);
+  const photos = projects.filter((project) => !project.featured);
   const picks = [videos[0], photos[0], photos[1], videos[1]];
   const spare = projects.filter((project) => !picks.includes(project));
   const selected = picks.map((project) => project ?? spare.shift()).filter((project) => project !== undefined);
@@ -57,6 +57,7 @@ export default async function HomePage() {
         <ParallaxCover
           axis="x"
           asset={t.about.image}
+          imageClassName="object-top"
           sizes="(min-width: 810px) 45vw, 100vw"
           className="h-[30rem] tab:h-[47.5rem]"
         />

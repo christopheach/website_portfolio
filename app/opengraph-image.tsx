@@ -7,6 +7,7 @@ import { getContent } from "@/lib/site-content";
 export const alt = "Studio Cabines, photographe et vidéaste à Paris";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
+export const dynamic = "force-dynamic";
 
 const sofia = await readFile(join(process.cwd(), "assets/fonts/SofiaSansExtraCondensed-Black.ttf"));
 

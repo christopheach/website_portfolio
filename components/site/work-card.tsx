@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { Cover } from "@/components/site/cover";
 import { Meta } from "@/components/site/type";
 
-/** A project picture whose title stays in sight while it scrolls past, in the opposite colour of the photo. */
+/** A project picture with its title fixed at the top. */
 export function WorkCard({ project, sizes, className }: { project: ShowcaseProject; sizes: string; className?: string }) {
   return (
     <Link
@@ -14,7 +14,7 @@ export function WorkCard({ project, sizes, className }: { project: ShowcaseProje
     >
       <Cover asset={{ ...project.cover, alt: "" }} video={project.video} sizes={sizes} className="size-full" />
       <span className="absolute inset-0 block px-4 pt-16 pb-4 tab:px-6 tab:pb-6">
-        <span className="sticky top-[23rem] flex flex-col gap-2 text-paper mix-blend-difference tab:flex-row tab:items-center tab:justify-between tab:gap-6">
+        <span className="flex flex-col gap-2 text-white text-shadow-[0_1px_12px_rgb(0_0_0/0.35)] tab:flex-row tab:items-center tab:justify-between tab:gap-6">
           <span className="display block text-[2.5rem] leading-[0.9]! tab:text-5xl desk:text-[4rem]">{project.title}</span>
           <Meta
             parts={[project.year, project.category]}

@@ -1,20 +1,23 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { getPost } from "@/lib/posts";
+import { getPost, listCategories } from "@/lib/posts";
 import { PostForm } from "@/components/admin/post-form";
+import { PageHead, SiteButton } from "@/components/admin/ui";
 
 export const metadata: Metadata = { title: "Modifier l'article" };
 
 export default async function EditPostPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const post = await getPost(id);
+  const [post, categories] = await Promise.all([getPost(id), listCategories()]);
   if (!post) notFound();
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <h1 className="text-2xl font-medium tracking-tight">Modifier « {post.title} »</h1>
-      <PostForm key={post.updatedAt} post={post} today={post.date} />
-    </div>
+    <>
+      <PageHead title={post.title} back={{ href: "/admin/journal", label: "Journal" }}>
+        {post.published && <SiteButton href={`/journal/${post.slug}`} />}
+      </PageHead>
+      <PostForm key={post.updatedAt} post={post} today={post.date} categories={categories} />
+    </>
   );
 }

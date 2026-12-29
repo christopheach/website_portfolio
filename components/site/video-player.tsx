@@ -22,7 +22,8 @@ export function VideoPlayer({ embed, poster, title, playLabel }: VideoPlayerProp
           <iframe
             src={embed.src}
             title={title}
-            allow="autoplay; fullscreen; picture-in-picture"
+            allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+            referrerPolicy="strict-origin-when-cross-origin"
             allowFullScreen
             className="size-full"
           />

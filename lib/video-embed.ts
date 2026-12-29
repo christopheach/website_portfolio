@@ -1,14 +1,20 @@
 /**
- * Turns a video link into something the project modal can play.
+ * Turns a video link into something the site can play.
  * Supports YouTube (watch, youtu.be, shorts, embed, live), Vimeo (incl. unlisted hashes)
  * and direct video files (.mp4, .webm, .mov — e.g. a Zipline upload).
  */
 
 export type VideoEmbed =
-  | { kind: "iframe"; src: string; provider: "youtube" | "vimeo"; vertical: boolean }
+  | { kind: "iframe"; src: string; provider: "youtube" | "vimeo"; id: string; vertical: boolean }
   | { kind: "file"; src: string };
 
 const YOUTUBE_ID = /^[\w-]{11}$/;
+
+/** "90", "90s" or "1m30s" (what YouTube puts in shared links) in seconds. */
+function seconds(time: string | null) {
+  const [, h, m, s] = time?.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/) ?? [];
+  return Number(h ?? 0) * 3600 + Number(m ?? 0) * 60 + Number(s ?? 0);
+}
 
 function youtube(url: URL): VideoEmbed | null {
   const host = url.hostname.replace(/^(www\.|m\.|music\.)/, "");
@@ -28,10 +34,9 @@ function youtube(url: URL): VideoEmbed | null {
   if (!id || !YOUTUBE_ID.test(id)) return null;
 
   const params = new URLSearchParams({ autoplay: "1", rel: "0", playsinline: "1" });
-  const start = url.searchParams.get("t") ?? url.searchParams.get("start");
-  const seconds = start ? parseInt(start, 10) : NaN;
-  if (seconds > 0) params.set("start", String(seconds));
-  return { kind: "iframe", provider: "youtube", vertical, src: `https://www.youtube-nocookie.com/embed/${id}?${params}` };
+  const start = seconds(url.searchParams.get("t") ?? url.searchParams.get("start"));
+  if (start > 0) params.set("start", String(start));
+  return { kind: "iframe", provider: "youtube", id, vertical, src: `https://www.youtube-nocookie.com/embed/${id}?${params}` };
 }
 
 function vimeo(url: URL): VideoEmbed | null {
@@ -45,14 +50,15 @@ function vimeo(url: URL): VideoEmbed | null {
   const params = new URLSearchParams({ autoplay: "1", dnt: "1" });
   const hash = url.searchParams.get("h") ?? (parts[index + 1] && /^[\da-f]+$/i.test(parts[index + 1]) ? parts[index + 1] : null);
   if (hash) params.set("h", hash);
-  return { kind: "iframe", provider: "vimeo", vertical: false, src: `https://player.vimeo.com/video/${parts[index]}?${params}` };
+  return { kind: "iframe", provider: "vimeo", id: parts[index], vertical: false, src: `https://player.vimeo.com/video/${parts[index]}?${params}` };
 }
 
 export function getVideoEmbed(link: string | undefined): VideoEmbed | null {
   if (!link) return null;
   let url: URL;
   try {
-    url = new URL(link);
+    // Links are often pasted without "https://".
+    url = new URL(/^((www|m)\.)?(youtube\.com|youtu\.be)\//i.test(link.trim()) ? `https://${link.trim()}` : link);
   } catch {
     return null;
   }

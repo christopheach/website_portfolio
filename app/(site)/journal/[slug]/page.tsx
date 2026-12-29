@@ -12,10 +12,6 @@ import { Tag } from "@/components/site/type";
 
 type Props = { params: Promise<{ slug: string }> };
 
-export async function generateStaticParams() {
-  return (await getArticles()).map(({ slug }) => ({ slug }));
-}
-
 async function findArticle({ params }: Props) {
   const [{ slug }, articles] = await Promise.all([params, getArticles()]);
   const article = articles.find((item) => item.slug === slug);

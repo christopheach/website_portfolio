@@ -22,7 +22,8 @@ export function Cover({ asset, video, sizes = "100vw", preload, className, image
   return (
     <div className={cn("relative overflow-hidden bg-panel", className)}>
       {video ? (
-        <BackgroundVideo video={video} label={asset.alt || undefined} sizes={sizes} className="size-full" />
+        // A <video> ignores a changed source: the key makes a replaced file start a new one.
+        <BackgroundVideo key={video.src} video={video} label={asset.alt || undefined} sizes={sizes} className="size-full" />
       ) : asset.src ? (
         <Image
           src={asset.src}

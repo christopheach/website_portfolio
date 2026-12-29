@@ -11,7 +11,7 @@ export const pages = {
     journalTitle: "From the journal",
     journalIntro: "What the pictures leave out: the method, the shoots and answers to the questions I get most.",
   },
-  closing: { title: "Let's talk", cta: { label: "Book a call", href: "/contact" } },
+  closing: { intro: "Have a project or an idea?", title: "Let's talk", cta: { label: "Book a call", href: "/contact" } },
   projects: { label: "Index", role: "Photography & videography", story: "The story", next: "Next project", link: "View the post" },
   about: {
     label: "About",

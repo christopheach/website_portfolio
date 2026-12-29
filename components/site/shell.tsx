@@ -1,22 +1,17 @@
-import { Hanken_Grotesk, Martian_Mono, Sofia_Sans_Extra_Condensed } from "next/font/google";
-
 import { interpolate } from "@/lib/utils";
 import { getShowcase } from "@/lib/showcase";
 import { getContent } from "@/lib/site-content";
 import { Footer } from "@/components/site/footer";
 import { Header } from "@/components/site/header";
 import { PageTransitions } from "@/components/site/page-transitions";
+import { Scrollbar } from "@/components/site/scrollbar";
 
-const sofia = Sofia_Sans_Extra_Condensed({ subsets: ["latin", "latin-ext"], variable: "--font-sofia" });
-const martian = Martian_Mono({ subsets: ["latin", "latin-ext"], variable: "--font-martian" });
-const hanken = Hanken_Grotesk({ subsets: ["latin", "latin-ext"], style: ["normal", "italic"], variable: "--font-hanken" });
-
-/** What surrounds every public page: fonts, header, footer, smooth scrolling and page transitions. */
+/** What surrounds every public page: header, footer, smooth scrolling and page transitions. */
 export async function SiteShell({ children }: { children: React.ReactNode }) {
   const [t, [latest]] = await Promise.all([getContent(), getShowcase()]);
 
   return (
-    <div className={`site ${sofia.variable} ${martian.variable} ${hanken.variable} bg-ink font-text text-paper`}>
+    <div className="site bg-ink font-text text-paper">
       <Header
         siteName={t.site.name}
         homeLabel={t.site.name}
@@ -40,6 +35,7 @@ export async function SiteShell({ children }: { children: React.ReactNode }) {
         email={t.site.email}
         socials={t.site.socials}
       />
+      <Scrollbar />
       <PageTransitions />
     </div>
   );

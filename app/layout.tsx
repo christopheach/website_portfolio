@@ -1,15 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Hanken_Grotesk, Martian_Mono, Sofia_Sans_Extra_Condensed } from "next/font/google";
 
 import "./globals.css";
 import { siteConfig } from "@/config/site";
 import { getDictionary } from "@/content";
 
-const inter = Inter({
-  subsets: ["latin", "latin-ext"],
-  variable: "--font-inter",
-  display: "swap",
-});
+const sofia = Sofia_Sans_Extra_Condensed({ subsets: ["latin", "latin-ext"], variable: "--font-sofia" });
+const martian = Martian_Mono({ subsets: ["latin", "latin-ext"], variable: "--font-martian" });
+const hanken = Hanken_Grotesk({ subsets: ["latin", "latin-ext"], style: ["normal", "italic"], variable: "--font-hanken" });
 
 const { site, ui } = getDictionary();
 
@@ -54,7 +52,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang={site.locale} className={`${inter.variable} dark`} suppressHydrationWarning>
+    <html lang={site.locale} className={`${sofia.variable} ${martian.variable} ${hanken.variable} dark`} suppressHydrationWarning>
       <head>
         {/* Lets CSS hide what GSAP will reveal (lib/page-motion.ts); without JS everything stays visible. */}
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />

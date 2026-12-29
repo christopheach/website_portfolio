@@ -42,7 +42,9 @@ export default async function AboutPage() {
         />
         <div className="mt-24 grid gap-8 tab:mt-46 tab:grid-cols-2 tab:gap-6">
           <ParallaxCover
+            axis="x"
             asset={about.image}
+            imageClassName="object-top"
             sizes="(min-width: 810px) 45vw, 92vw"
             className="h-114 tab:h-[35.2rem] tab:max-w-[40.8rem]"
           />

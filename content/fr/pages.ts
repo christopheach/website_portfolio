@@ -11,7 +11,7 @@ export const pages = {
     journalTitle: "Le journal",
     journalIntro: "Ce que les images ne montrent pas : la méthode, les tournages et les réponses aux questions qu'on me pose souvent.",
   },
-  closing: { title: "Parlons-en", cta: { label: "Réserver un appel", href: "/contact" } },
+  closing: { intro: "Vous avez un projet ou une idée\u00a0?", title: "Parlons-en", cta: { label: "Réserver un appel", href: "/contact" } },
   projects: {
     label: "Index",
     role: "Photographie & vidéographie",
@@ -40,7 +40,7 @@ export const pages = {
     socials: "Réseaux",
     direct: "Ou écrivez directement à",
   },
-  menu: { label: "Menu", notes: ["Projets choisis", "Le photographe", "Notes de tournage", "Réserver un appel"] },
+  menu: { label: "Menu", notes: ["Mes Projets", "Le photographe", "Notes de tournage", "Réserver un appel"] },
   notFound: {
     label: "Erreur 404",
     title: "Hors cadre",

@@ -7,11 +7,16 @@ import { videoFromUrl, type MediaAsset, type VideoAsset } from "@/config/media";
 import { getPublishedProjects } from "@/lib/projects";
 import { getContent } from "@/lib/site-content";
 import { slugify } from "@/lib/slug";
+import { youtubeCover } from "@/lib/youtube-cover";
 import { getVideoEmbed, type VideoEmbed } from "@/lib/video-embed";
 
 /** A project as the public pages show it: featured videos and backoffice projects share this shape. */
 export type ShowcaseProject = {
+  /** Projects of the backoffice only. */
+  id?: string;
   slug: string;
+  /** From "Vidéos à la une". With a YouTube link there is no `video`: the cover is shown and `embed` plays it. */
+  featured?: boolean;
   title: string;
   /** "Photo", "Vidéo"… */
   category: string;
@@ -37,28 +42,34 @@ export const getShowcase = cache(async (): Promise<ShowcaseProject[]> => {
   const [t, projects] = await Promise.all([getContent(), getPublishedProjects()]);
   const label = (category: string) => t.work.filters.find((f) => f.value === category)?.label ?? category;
 
-  const featured = t.featured.items.map((item): ShowcaseProject => {
-    const video = videoFromUrl(item.videoSrc);
-    const slug = item.cta.href.startsWith("/") ? slugify(item.cta.href.split("/").pop() ?? "") : slugify(item.title);
-    return {
-      slug,
-      title: item.title,
-      category: label("film"),
-      year: item.year || undefined,
-      client: item.client,
-      cover: { src: video?.poster ?? "", alt: item.title },
-      video,
-      story: [item.description, ...item.story].filter(Boolean),
-      gallery: projectGalleries[slug] ?? [],
-      embed: getVideoEmbed(item.videoSrc) ?? undefined,
-    };
-  });
+  const featured = await Promise.all(
+    t.featured.items.map(async (item): Promise<ShowcaseProject> => {
+      const embed = getVideoEmbed(item.videoSrc) ?? undefined;
+      const video = embed?.kind === "iframe" ? undefined : videoFromUrl(item.videoSrc);
+      const cover = embed?.kind === "iframe" && embed.provider === "youtube" ? await youtubeCover(embed.id) : video?.poster;
+      const slug = item.cta.href.startsWith("/") ? slugify(item.cta.href.split("/").pop() ?? "") : slugify(item.title);
+      return {
+        slug,
+        featured: true,
+        title: item.title,
+        category: label("film"),
+        year: item.year || undefined,
+        client: item.client,
+        cover: { src: cover ?? "", alt: item.title },
+        video,
+        story: [item.description, ...item.story].filter(Boolean),
+        gallery: projectGalleries[slug] ?? [],
+        embed,
+      };
+    }),
+  );
 
   const managed = projects
     ? projects.map((project): ShowcaseProject => {
         const slug = slugify(project.title);
         const embed = project.category === "film" ? (getVideoEmbed(project.href) ?? undefined) : undefined;
         return {
+          id: project.id,
           slug,
           title: project.title,
           category: label(project.category),

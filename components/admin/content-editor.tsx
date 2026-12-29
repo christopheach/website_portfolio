@@ -1,26 +1,18 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useId, useRef, useState } from "react";
-import Link from "next/link";
-import {
-  ArrowDownIcon,
-  ArrowUpIcon,
-  ChevronRightIcon,
-  ImageUpIcon,
-  LoaderCircleIcon,
-  PlusIcon,
-  Trash2Icon,
-  VideoIcon,
-  XIcon,
-} from "lucide-react";
+import { createContext, startTransition, useActionState, useContext, useId, useState } from "react";
+import { ChevronRightIcon, PlusIcon, Trash2Icon, VideoIcon, XIcon } from "lucide-react";
 
 import { saveSiteContent, type ContentFormState } from "@/app/admin/actions";
 import { blank, isFixed, isMediaAsset, isObject, itemTemplate } from "@/lib/content-shape";
 import { cn } from "@/lib/utils";
+import { getVideoEmbed } from "@/lib/video-embed";
+import { FieldError, SaveBar, Switch, TextArea } from "@/components/admin/form";
+import { DragHandle, moved, MoveButtons, useSortable } from "@/components/admin/sortable";
+import { Thumb } from "@/components/admin/ui";
+import { DROP_BOX, useUpload, VIDEO_ACCEPT } from "@/components/admin/upload";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { uploadFile } from "@/components/admin/upload-file";
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 type JsonObject = { [key: string]: Json };
@@ -115,8 +107,8 @@ const LABELS: Record<string, string> = {
   emailLabel: "Libellé de l'e-mail",
   followLabel: "Libellé des réseaux",
   calendar: "Calendrier",
-  timezone: "Fuseau horaire",
-  unavailableWeekdays: "Jours fermés (0 = dimanche, 1 = lundi … 6 = samedi)",
+  timezone: "Fuseau horaire, affiché à côté du calendrier",
+  unavailableWeekdays: "Jours fermés",
   slots: "Créneaux horaires",
   emptyState: "Message quand aucun créneau",
   timesLabel: "Titre des créneaux",
@@ -173,8 +165,35 @@ const ITEM_LABELS: Record<string, string> = {
   avatars: "Avatar",
   assets: "Image",
   filters: "Filtre",
-  unavailableWeekdays: "Jour",
 };
+
+/** What the main list of a section holds: its heading and the name of one item. */
+const SECTION_ITEMS: Record<string, { label: string; item: string; add: string }> = {
+  clients: { label: "Clients", item: "Client", add: "Ajouter un client" },
+  featured: { label: "Vidéos", item: "Vidéo", add: "Ajouter une vidéo" },
+  services: { label: "Services", item: "Service", add: "Ajouter un service" },
+  faq: { label: "Questions", item: "Question", add: "Ajouter une question" },
+};
+const SectionContext = createContext("");
+
+/** Text of the "add" button, per list. */
+const ADD_LABELS: Record<string, string> = {
+  steps: "Ajouter une étape",
+  features: "Ajouter une ligne",
+  titleLines: "Ajouter une ligne",
+  assets: "Ajouter une image",
+};
+
+/** Pages offered while typing a link. */
+const SITE_PAGES = [
+  ["/", "Accueil"],
+  ["/projets", "Projets"],
+  ["/a-propos", "À propos"],
+  ["/a-propos#services", "Services"],
+  ["/journal", "Journal"],
+  ["/contact", "Contact"],
+  ["/contact#faq", "Questions fréquentes"],
+];
 
 /** Text fields shown as multi-line boxes. */
 const LONG_KEYS = new Set(["description", "answer", "quote", "mailBody", "paragraphs", "story", "statement", "journalIntro", "text", "successText", "errorText"]);
@@ -184,14 +203,21 @@ function labelFor(key: string) {
 }
 
 /** Readable title of a list item: its title, name, question… */
-function itemTitle(listKey: string, item: Json, index: number) {
-  const fallback = `${ITEM_LABELS[listKey] ?? "Élément"} ${index + 1}`;
+function itemTitle(itemName: string, item: Json, index: number) {
+  const fallback = `${itemName} ${index + 1}`;
   if (!isObject(item)) return fallback;
   for (const key of ["title", "name", "question", "label", "eyebrow"]) {
     const value = item[key];
     if (typeof value === "string" && value.trim()) return value;
   }
   return fallback;
+}
+
+/** Picture of a list item (e.g. a client logo), to recognise it while closed. undefined = this list has none. */
+function itemPicture(item: Json) {
+  if (isMediaAsset(item)) return item.src;
+  if (!isObject(item)) return undefined;
+  return Object.values(item).find((value) => isMediaAsset(value))?.src;
 }
 
 /* ------------------------------------------------------------------ */
@@ -208,6 +234,8 @@ type FieldProps = {
   parent?: JsonObject;
   onUploadingChange: (uploading: boolean) => void;
   hideLabel?: boolean;
+  /** Groups start closed (long sections). */
+  collapsed?: boolean;
   /** Fields to leave out inside this one, e.g. "items.media". */
   hiddenKeys?: readonly string[];
 };
@@ -226,34 +254,43 @@ function Field(props: FieldProps) {
   }
   if (typeof value === "number") return <NumberField {...props} value={value} />;
   if (typeof value === "boolean") return <BooleanField {...props} value={value} />;
+  if (name === "unavailableWeekdays" && Array.isArray(value)) return <WeekdaysField {...props} value={value} />;
   if (Array.isArray(value)) return <ListField {...props} value={value} />;
   if (isMediaAsset(value)) return <MediaField {...props} value={value} />;
   if (isObject(value)) return <GroupField {...props} value={value} />;
   return null;
 }
 
+const LABEL = "caps block text-[0.6875rem]";
+
 function TextField({ name, value, onChange, hideLabel }: Omit<FieldProps, "value"> & { value: string }) {
   const id = useId();
   const long = LONG_KEYS.has(name) || value.length > 80 || value.includes("\n");
+  const isLink = name === "href";
   return (
-    <div className="space-y-2">
-      <label htmlFor={id} className={cn("block text-sm font-medium", hideLabel && "sr-only")}>
+    <div className="space-y-2.5">
+      <label htmlFor={id} className={cn(LABEL, hideLabel && "sr-only")}>
         {labelFor(name)}
       </label>
       {long ? (
-        <textarea
+        <TextArea
           id={id}
           value={value}
           onChange={(event) => onChange(event.target.value)}
           rows={Math.min(10, Math.max(3, Math.ceil(value.length / 70) + value.split("\n").length - 1))}
-          className={cn(
-            "flex w-full min-w-0 rounded-md border border-input bg-surface px-3 py-2 text-sm text-foreground outline-none",
-            "transition-[border-color,box-shadow] placeholder:text-muted-foreground/70",
-            "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40",
-          )}
         />
       ) : (
-        <Input id={id} value={value} onChange={(event) => onChange(event.target.value)} />
+        <Input id={id} value={value} onChange={(event) => onChange(event.target.value)} list={isLink ? `${id}-pages` : undefined} />
+      )}
+      {isLink && (
+        <>
+          <datalist id={`${id}-pages`}>
+            {SITE_PAGES.map(([href, label]) => (
+              <option key={href} value={href} label={label} />
+            ))}
+          </datalist>
+          <p className="text-sm text-mute">Une page du site (par exemple /contact) ou une adresse complète (https://…).</p>
+        </>
       )}
     </div>
   );
@@ -265,8 +302,8 @@ function NumberField({ name, value, onChange, hideLabel }: Omit<FieldProps, "val
   // Follow outside changes (e.g. the list was reordered) without fighting what is being typed.
   if (Number(text) !== value && text.trim() !== "") setText(String(value));
   return (
-    <div className="space-y-2">
-      <label htmlFor={id} className={cn("block text-sm font-medium", hideLabel && "sr-only")}>
+    <div className="space-y-2.5">
+      <label htmlFor={id} className={cn(LABEL, hideLabel && "sr-only")}>
         {labelFor(name)}
       </label>
       <Input
@@ -287,16 +324,44 @@ function NumberField({ name, value, onChange, hideLabel }: Omit<FieldProps, "val
 }
 
 function BooleanField({ name, value, onChange }: Omit<FieldProps, "value"> & { value: boolean }) {
+  return <Switch checked={value} onChange={(event) => onChange(event.target.checked)} label={labelFor(name)} />;
+}
+
+/** Stored as day numbers (0 = Sunday), picked by name. */
+const WEEKDAYS = [
+  [1, "Lun"],
+  [2, "Mar"],
+  [3, "Mer"],
+  [4, "Jeu"],
+  [5, "Ven"],
+  [6, "Sam"],
+  [0, "Dim"],
+] as const;
+
+function WeekdaysField({ name, value, onChange }: Omit<FieldProps, "value"> & { value: Json[] }) {
   return (
-    <label className="flex cursor-pointer items-center gap-3 text-sm font-medium">
-      <input
-        type="checkbox"
-        checked={value}
-        onChange={(event) => onChange(event.target.checked)}
-        className="size-4 accent-primary"
-      />
-      {labelFor(name)}
-    </label>
+    <fieldset>
+      <legend className={cn(LABEL, "mb-2.5")}>{labelFor(name)}</legend>
+      <div className="flex flex-wrap gap-1">
+        {WEEKDAYS.map(([day, label]) => {
+          const closed = value.includes(day);
+          return (
+            <Button
+              key={day}
+              type="button"
+              variant={closed ? "default" : "outline"}
+              size="lg"
+              className="px-3"
+              aria-pressed={closed}
+              onClick={() => onChange(closed ? value.filter((other) => other !== day) : [...value, day])}
+            >
+              {label}
+            </Button>
+          );
+        })}
+      </div>
+      <p className="mt-2.5 text-sm text-mute">Les jours remplis en clair ne peuvent pas être réservés.</p>
+    </fieldset>
   );
 }
 
@@ -307,20 +372,28 @@ function GroupField({
   onChange,
   onUploadingChange,
   hiddenKeys,
+  collapsed,
 }: Omit<FieldProps, "value"> & { value: JsonObject }) {
-  const visible = Object.keys(value).filter((key) => key !== "id" && !isFixed(key, value[key]));
+  const visible = Object.keys(value).filter((key) => key !== "id" && !isFixed(key, value[key]) && !hiddenKeys?.includes(key));
+  // Read once: afterwards the browser remembers whether the group is open.
+  const [open] = useState(!collapsed);
   if (visible.length === 0) return null;
   return (
-    <fieldset className="space-y-4 rounded-lg border bg-surface/40 p-4">
-      <legend className="px-1 text-sm font-medium">{labelFor(name)}</legend>
-      <ObjectFields
-        value={value}
-        template={template}
-        onChange={onChange}
-        onUploadingChange={onUploadingChange}
-        hiddenKeys={hiddenKeys}
-      />
-    </fieldset>
+    <details open={open} className="group/fold border border-line">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 transition-colors hover:bg-panel [&::-webkit-details-marker]:hidden">
+        <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-mute transition-transform group-open/fold:rotate-90" />
+        <span className="display text-2xl">{labelFor(name)}</span>
+      </summary>
+      <div className="border-t border-line p-4 tab:p-6">
+        <ObjectFields
+          value={value}
+          template={template}
+          onChange={onChange}
+          onUploadingChange={onUploadingChange}
+          hiddenKeys={hiddenKeys}
+        />
+      </div>
+    </details>
   );
 }
 
@@ -331,15 +404,17 @@ function ObjectFields({
   onChange,
   onUploadingChange,
   hiddenKeys,
+  collapsed,
 }: {
   hiddenKeys?: readonly string[];
+  collapsed?: boolean;
   value: JsonObject;
   template: Json | undefined;
   onChange: (value: JsonObject) => void;
   onUploadingChange: (uploading: boolean) => void;
 }) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {Object.entries(value)
         .filter(([key]) => !hiddenKeys?.includes(key))
         .map(([key, child]) => (
@@ -352,6 +427,7 @@ function ObjectFields({
             onChange={(next) => onChange({ ...value, [key]: next })}
             onUploadingChange={onUploadingChange}
             hiddenKeys={hiddenInside(key, hiddenKeys)}
+            collapsed={collapsed}
           />
         ))}
     </div>
@@ -367,16 +443,14 @@ function ListField({
   hiddenKeys,
 }: Omit<FieldProps, "value"> & { value: Json[] }) {
   const defaults = Array.isArray(template) && template.length > 0 ? template : value;
-  const itemName = ITEM_LABELS[name] ?? "Élément";
+  const sectionKey = useContext(SectionContext);
+  const names = name === "items" ? SECTION_ITEMS[sectionKey] : undefined;
+  const itemName = names?.item ?? ITEM_LABELS[name] ?? "Élément";
   const isPrimitive = defaults.length === 0 || (!isObject(defaults[0]) && !Array.isArray(defaults[0]));
   const isNumbers = typeof defaults[0] === "number";
 
-  const move = (index: number, offset: -1 | 1) => {
-    const next = [...value];
-    const [item] = next.splice(index, 1);
-    next.splice(index + offset, 0, item);
-    onChange(next);
-  };
+  const move = (from: number, to: number) => onChange(moved(value, from, to));
+  const sort = useSortable(move);
   const remove = (index: number) => onChange(value.filter((_, i) => i !== index));
   const add = () => {
     const model = itemTemplate(defaults, value.length);
@@ -384,33 +458,16 @@ function ListField({
   };
 
   const controls = (index: number, title: string) => (
-    <div className="flex shrink-0 items-center gap-0.5">
+    <div className="flex shrink-0 items-center">
+      <MoveButtons index={index} count={value.length} title={title} onMove={move} />
       <Button
         type="button"
         variant="ghost"
-        size="icon-sm"
-        disabled={index === 0}
-        onClick={() => move(index, -1)}
-        aria-label={`Monter « ${title} »`}
-      >
-        <ArrowUpIcon aria-hidden />
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-sm"
-        disabled={index === value.length - 1}
-        onClick={() => move(index, 1)}
-        aria-label={`Descendre « ${title} »`}
-      >
-        <ArrowDownIcon aria-hidden />
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-sm"
+        size="icon"
+        className="hover:text-destructive"
         onClick={() => remove(index)}
         aria-label={`Supprimer « ${title} »`}
+        title="Supprimer"
       >
         <Trash2Icon aria-hidden />
       </Button>
@@ -418,15 +475,15 @@ function ListField({
   );
 
   return (
-    <div className="space-y-3">
-      <p className="text-sm font-medium">{labelFor(name)}</p>
-      {value.length === 0 && <p className="text-sm text-muted-foreground">Aucun élément.</p>}
+    <div className="space-y-2.5">
+      <p className={LABEL}>{names?.label ?? labelFor(name)}</p>
+      {value.length === 0 && <p className="text-sm text-mute">Aucun élément.</p>}
 
       {isPrimitive ? (
         <ul className="space-y-2">
           {value.map((item, index) => (
-            <li key={index} className="flex items-end gap-2">
-              <div className="min-w-0 flex-1">
+            <li key={index} {...sort.row(index)} className="flex items-start gap-1 data-dragged:opacity-40 data-over:bg-accent max-tab:flex-wrap max-tab:justify-end">
+              <div className="min-w-0 flex-1 max-tab:basis-full">
                 <Field
                   name={name}
                   value={item}
@@ -441,22 +498,25 @@ function ListField({
           ))}
         </ul>
       ) : (
-        <ul className="space-y-2">
+        <ul className="border-t border-line">
           {value.map((item, index) => {
-            const title = itemTitle(name, item, index);
+            const title = itemTitle(itemName, item, index);
             const itemDefaults = itemTemplate(defaults, index);
+            const picture = itemPicture(item);
             return (
-              <li key={isObject(item) && typeof item.id === "string" ? item.id : index}>
-                <details className="group rounded-lg border bg-surface/40">
-                  <summary className="flex cursor-pointer list-none items-center gap-2 p-2 pl-3 [&::-webkit-details-marker]:hidden">
-                    <ChevronRightIcon
-                      aria-hidden
-                      className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90"
-                    />
-                    <span className="min-w-0 flex-1 truncate text-sm font-medium">{title}</span>
-                    {controls(index, title)}
+              <li
+                key={isObject(item) && typeof item.id === "string" ? item.id : index}
+                {...sort.row(index)}
+                className="relative border-b border-line transition-[background-color,opacity] data-dragged:opacity-40 data-over:bg-accent"
+              >
+                <details className="group">
+                  {/* The buttons sit over the line, not inside <summary>, so that using them never opens it. */}
+                  <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 py-2 pr-30 transition-colors hover:bg-panel pointer-fine:pl-10 [&::-webkit-details-marker]:hidden">
+                    <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-mute transition-transform group-open:rotate-90" />
+                    {picture !== undefined && <Thumb src={picture} contain={name === "items"} className="size-12 [&_img]:p-1" />}
+                    <span className="min-w-0 flex-1 truncate">{title}</span>
                   </summary>
-                  <div className="border-t p-4">
+                  <div className="pt-4 pb-8 tab:pl-10">
                     {isMediaAsset(item) ? (
                       <Field
                         name={name}
@@ -477,42 +537,22 @@ function ListField({
                     ) : null}
                   </div>
                 </details>
+                <div className="absolute top-4 left-0">
+                  <DragHandle {...sort.handle(index)} />
+                </div>
+                <div className="absolute top-3.5 right-0">{controls(index, title)}</div>
               </li>
             );
           })}
         </ul>
       )}
 
-      <Button type="button" variant="secondary" size="sm" onClick={add}>
+      <Button type="button" variant="outline" onClick={add}>
         <PlusIcon aria-hidden />
-        Ajouter {itemName.toLowerCase()}
+        {names?.add ?? ADD_LABELS[name] ?? `Ajouter un ${itemName.toLowerCase()}`}
       </Button>
     </div>
   );
-}
-
-/** Shared upload state for image and video fields. */
-function useUpload(onUploaded: (url: string) => void, onUploadingChange: (uploading: boolean) => void) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState<string>();
-
-  async function upload(file: File) {
-    setUploading(true);
-    onUploadingChange(true);
-    setError(undefined);
-    try {
-      onUploaded((await uploadFile(file)).url);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "L'envoi a échoué.");
-    } finally {
-      setUploading(false);
-      onUploadingChange(false);
-      if (inputRef.current) inputRef.current.value = "";
-    }
-  }
-
-  return { inputRef, uploading, error, upload };
 }
 
 function MediaField({
@@ -523,135 +563,88 @@ function MediaField({
   hideLabel,
 }: Omit<FieldProps, "value"> & { value: { src: string; alt: string } }) {
   const altId = useId();
-  const { inputRef, uploading, error, upload } = useUpload(
-    (url) => onChange({ ...value, src: url }),
-    onUploadingChange,
-  );
+  const upload = useUpload({ onUploaded: ({ url }) => onChange({ ...value, src: url }), onUploadingChange });
 
   return (
-    <div className="space-y-3">
-      {!hideLabel && <p className="text-sm font-medium">{labelFor(name)}</p>}
-      <div className="flex items-center gap-4">
-        <div className="relative grid aspect-[4/5] w-24 shrink-0 place-items-center overflow-hidden rounded-lg border bg-surface bg-stripes">
-          {value.src ? (
-            <img src={value.src} alt="" className="absolute inset-0 size-full object-cover" />
-          ) : (
-            <ImageUpIcon aria-hidden className="size-5 text-muted-foreground" />
-          )}
-          {uploading && (
-            <div className="absolute inset-0 grid place-items-center bg-black/60">
-              <LoaderCircleIcon aria-hidden className="size-5 animate-spin" />
+    <div className="space-y-4">
+      <div className="space-y-2.5">
+        {!hideLabel && <p className={LABEL}>{labelFor(name)}</p>}
+        <div {...upload.dropProps} className={cn("flex items-center gap-5 p-3", DROP_BOX)}>
+          <Thumb src={value.src} contain={name === "logo"} className={name === "logo" ? "size-28" : "aspect-4/5 w-28"} />
+          <div className="space-y-3">
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" disabled={upload.uploading} onClick={upload.pick}>
+                {upload.status ?? (value.src ? "Remplacer" : "Choisir une image")}
+              </Button>
+              {value.src && !upload.uploading && (
+                <Button type="button" variant="ghost" onClick={() => onChange({ ...value, src: "" })}>
+                  <XIcon aria-hidden />
+                  Retirer
+                </Button>
+              )}
             </div>
-          )}
+            <p className="text-sm text-mute">
+              <span className="hidden pointer-fine:inline">Ou glissez l&apos;image ici. </span>20 Mo maximum.
+            </p>
+          </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            disabled={uploading}
-            onClick={() => inputRef.current?.click()}
-          >
-            {uploading ? "Envoi…" : value.src ? "Remplacer" : "Choisir une image"}
-          </Button>
-          {value.src && !uploading && (
-            <Button type="button" variant="ghost" size="sm" onClick={() => onChange({ ...value, src: "" })}>
-              <XIcon aria-hidden />
-              Retirer
-            </Button>
-          )}
-        </div>
+        <FieldError message={upload.error} />
       </div>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-      <div className="space-y-2">
-        <label htmlFor={altId} className="block text-xs text-muted-foreground">
-          Description de l&apos;image (lue par les lecteurs d&apos;écran et Google)
+      <div className="space-y-2.5">
+        <label htmlFor={altId} className={LABEL}>
+          Ce que montre l&apos;image
         </label>
         <Input id={altId} value={value.alt} onChange={(event) => onChange({ ...value, alt: event.target.value })} />
+        <p className="text-sm text-mute">Aide Google et les personnes malvoyantes.</p>
       </div>
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
-        className="sr-only"
-        tabIndex={-1}
-        aria-hidden
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          if (file) void upload(file);
-        }}
-      />
+      {upload.input}
     </div>
   );
 }
 
 function VideoField({ name, value, onChange, onUploadingChange }: Omit<FieldProps, "value"> & { value: string }) {
   const urlId = useId();
-  const { inputRef, uploading, error, upload } = useUpload(onChange, onUploadingChange);
+  const embed = getVideoEmbed(value);
+  const youtube = embed?.kind === "iframe" && embed.provider === "youtube" ? embed : undefined;
+  const upload = useUpload({ accept: VIDEO_ACCEPT, onUploaded: ({ url }) => onChange(url), onUploadingChange });
 
   return (
-    <div className="space-y-3">
-      <p className="text-sm font-medium">{labelFor(name)}</p>
-      <div className="flex items-center gap-4">
-        <div className="relative grid aspect-video w-40 shrink-0 place-items-center overflow-hidden rounded-lg border bg-surface bg-stripes">
-          {value ? (
-            <video
-              key={value}
-              src={value}
-              muted
-              playsInline
-              preload="metadata"
-              className="absolute inset-0 size-full object-cover"
-            />
-          ) : (
-            <VideoIcon aria-hidden className="size-5 text-muted-foreground" />
-          )}
-          {uploading && (
-            <div className="absolute inset-0 grid place-items-center bg-black/60">
-              <LoaderCircleIcon aria-hidden className="size-5 animate-spin" />
-            </div>
-          )}
+    <div className="space-y-4">
+      <div className="space-y-2.5">
+        <p className={LABEL}>{labelFor(name)}</p>
+        <div {...upload.dropProps} className={cn("flex flex-wrap items-center gap-5 p-3", DROP_BOX)}>
+          <div className="relative grid aspect-video w-48 shrink-0 place-items-center overflow-hidden bg-panel text-mute">
+            {youtube ? (
+              <img src={`https://i.ytimg.com/vi/${youtube.id}/hqdefault.jpg`} alt="" className="absolute inset-0 size-full object-cover" />
+            ) : value ? (
+              <video key={value} src={value} muted playsInline preload="metadata" className="absolute inset-0 size-full object-cover" />
+            ) : (
+              <VideoIcon aria-hidden className="size-5" />
+            )}
+          </div>
+          <div className="space-y-3">
+            <Button type="button" variant="outline" disabled={upload.uploading} onClick={upload.pick}>
+              {upload.status ?? (value ? "Remplacer la vidéo" : "Choisir une vidéo")}
+            </Button>
+            <p className="text-sm text-mute">
+              <span className="hidden pointer-fine:inline">Ou glissez-la ici. </span>MP4 de préférence, 300 Mo maximum.
+            </p>
+          </div>
         </div>
-        <div className="space-y-2">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            disabled={uploading}
-            onClick={() => inputRef.current?.click()}
-          >
-            {uploading ? "Envoi en cours…" : value ? "Remplacer la vidéo" : "Choisir une vidéo"}
-          </Button>
-          <p className="text-xs text-muted-foreground">MP4 de préférence, 300 Mo maximum.</p>
-        </div>
+        <FieldError message={upload.error} />
       </div>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-      <div className="space-y-2">
-        <label htmlFor={urlId} className="block text-xs text-muted-foreground">
-          Ou collez le lien de la vidéo
+      <div className="space-y-2.5">
+        <label htmlFor={urlId} className={LABEL}>
+          Ou collez un lien YouTube
         </label>
-        <Input id={urlId} value={value} onChange={(event) => onChange(event.target.value)} placeholder="https://…" />
+        <Input id={urlId} value={value} onChange={(event) => onChange(event.target.value)} placeholder="https://youtube.com/watch?v=…" />
+        <p className="text-sm text-mute">
+          {youtube
+            ? "Vidéo YouTube reconnue. Son image de couverture s'affiche sur le site et la vidéo se lit sur la page du projet."
+            : "Lien YouTube (vidéo, Short ou youtu.be) ou fichier .mp4. Seul un fichier envoyé ici défile en fond, sans clic."}
+        </p>
       </div>
-      <input
-        ref={inputRef}
-        type="file"
-        accept="video/mp4,video/webm,video/quicktime"
-        className="sr-only"
-        tabIndex={-1}
-        aria-hidden
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          if (file) void upload(file);
-        }}
-      />
+      {upload.input}
     </div>
   );
 }
@@ -683,13 +676,8 @@ export function ContentEditor({ sectionKey, initialValue, template, hiddenKeys }
   const dirty = json !== savedJson;
   const trackUpload = (uploading: boolean) => setUploads((count) => count + (uploading ? 1 : -1));
 
-  // Warn before leaving with unsaved changes.
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  // Long sections (one group per page of the site) start closed.
+  const collapsed = Object.values(initialValue).filter((child) => isObject(child) && !isMediaAsset(child)).length > 3;
 
   return (
     <form
@@ -697,38 +685,32 @@ export function ContentEditor({ sectionKey, initialValue, template, hiddenKeys }
         event.preventDefault();
         startTransition(() => save(json));
       }}
-      className="space-y-6"
       noValidate
     >
-      <Card className="gap-5">
-        <ObjectFields
-          value={value}
-          template={template}
-          onChange={setValue}
-          onUploadingChange={trackUpload}
-          hiddenKeys={hiddenKeys}
-        />
-      </Card>
-
-      <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-end gap-3 border-t bg-background/90 px-4 py-3 backdrop-blur-md">
-        <p role="status" className="mr-auto text-sm">
-          {state.error ? (
-            <span className="text-destructive">{state.error}</span>
-          ) : uploads > 0 ? (
-            <span className="text-muted-foreground">Envoi du fichier…</span>
-          ) : dirty ? (
-            <span className="text-muted-foreground">Modifications non enregistrées</span>
-          ) : state.savedAt ? (
-            <span className="text-muted-foreground">Enregistré, le site est à jour.</span>
-          ) : null}
-        </p>
-        <Button asChild variant="ghost">
-          <Link href="/admin/content">Retour</Link>
-        </Button>
-        <Button type="submit" disabled={pending || uploads > 0 || !dirty}>
-          {pending ? "Enregistrement…" : "Enregistrer"}
-        </Button>
+      <div className="gutter py-8 tab:py-12">
+        <div className="mx-auto max-w-200">
+          <SectionContext value={sectionKey}>
+            <ObjectFields
+              value={value}
+              template={template}
+              onChange={setValue}
+              onUploadingChange={trackUpload}
+              hiddenKeys={hiddenKeys}
+              collapsed={collapsed}
+            />
+          </SectionContext>
+        </div>
       </div>
+      <SaveBar
+        error={state.error}
+        pending={pending}
+        uploading={uploads > 0}
+        dirty={dirty}
+        saved={state.savedAt ? "Enregistré, le site est à jour." : undefined}
+        back={{ href: "/admin/content", label: "Retour" }}
+        label="Enregistrer"
+        requireDirty
+      />
     </form>
   );
 }

@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import Lenis from "lenis";
 
 import { gsap, ScrollTrigger } from "@/lib/page-motion";
-import { scrollToTop, setSmoothScroll, settleScroll } from "@/lib/smooth-scroll";
+import { setSmoothScroll, settleScroll, syncScroll } from "@/lib/smooth-scroll";
 
 /** Longest time the old page stays frozen while waiting for the new one. */
 const MAX_WAIT = 2500;
@@ -49,10 +49,10 @@ export function PageTransitions() {
   useLayoutEffect(() => {
     const current = arrival.current;
     arrival.current = null;
-    if (!current) return;
-    if (current.hash) document.getElementById(current.hash.slice(1))?.scrollIntoView();
-    else scrollToTop();
-    current.done();
+    if (current?.hash) document.getElementById(current.hash.slice(1))?.scrollIntoView();
+    else if (current) window.scrollTo(0, 0);
+    syncScroll();
+    current?.done();
   }, [pathname]);
 
   useEffect(() => {

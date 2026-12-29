@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
 
+import { listCategories } from "@/lib/posts";
 import { PostForm } from "@/components/admin/post-form";
+import { PageHead } from "@/components/admin/ui";
 
 export const metadata: Metadata = { title: "Nouvel article" };
 
-export default function NewPostPage() {
+export default async function NewPostPage() {
+  const categories = await listCategories();
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <h1 className="text-2xl font-medium tracking-tight">Nouvel article</h1>
-      <PostForm today={new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(new Date())} />
-    </div>
+    <>
+      <PageHead title="Nouvel article" back={{ href: "/admin/journal", label: "Journal" }} />
+      <PostForm categories={categories} today={new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(new Date())} />
+    </>
   );
 }

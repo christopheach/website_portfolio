@@ -14,10 +14,6 @@ import { VideoPlayer } from "@/components/site/video-player";
 
 type Props = { params: Promise<{ slug: string }> };
 
-export async function generateStaticParams() {
-  return (await getShowcase()).map(({ slug }) => ({ slug }));
-}
-
 async function findProject({ params }: Props) {
   const [{ slug }, projects] = await Promise.all([params, getShowcase()]);
   const index = projects.findIndex((project) => project.slug === slug);
@@ -40,7 +36,7 @@ export default async function ProjectPage(props: Props) {
   const [{ project, next }, t] = await Promise.all([findProject(props), getContent()]);
   const { projects } = t.pages;
   // The hero crops portraits: photo projects open their gallery with the whole cover.
-  const photos = project.video || !project.cover.src ? project.gallery : [project.cover, ...project.gallery];
+  const photos = project.featured || !project.cover.src ? project.gallery : [project.cover, ...project.gallery];
   const hasStory = project.story.length > 0 || project.link;
 
   return (

@@ -4,7 +4,7 @@ import { siteConfig } from "@/config/site";
 import { getArticles } from "@/lib/posts";
 import { getShowcase } from "@/lib/showcase";
 
-export const revalidate = 300;
+export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [projects, articles] = await Promise.all([getShowcase(), getArticles()]);

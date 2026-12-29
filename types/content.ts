@@ -234,7 +234,7 @@ export type PagesContent = {
   place: string;
   latest: string;
   home: { intro: string; aboutCta: string; allProjects: string; clients: string; journalTitle: string; journalIntro: string };
-  closing: { title: string; cta: LinkItem };
+  closing: { intro: string; title: string; cta: LinkItem };
   projects: { label: string; role: string; story: string; next: string; link: string };
   about: {
     label: string;

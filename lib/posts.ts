@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { cache } from "react";
 
 import { starterArticles } from "@/content/journal";
-import { db, isDatabaseConfigured } from "@/lib/db";
+import { db, isDatabaseConfigured, readForSite } from "@/lib/db";
 import type { Article, Post, PostInput } from "@/types/post";
 import type { GalleryMedia } from "@/types/project";
 
@@ -84,6 +84,12 @@ export async function getPost(id: string) {
   return row ? fromRow(row) : null;
 }
 
+/** Every category already used, for suggestions. */
+export async function listCategories() {
+  const rows = await db()<{ category: string }[]>`SELECT DISTINCT category FROM posts ORDER BY category`;
+  return rows.map((row) => row.category);
+}
+
 /** Returns a slug no other article uses. */
 export async function freeSlug(slug: string, id: string | null) {
   const rows = await db()<{ slug: string }[]>`
@@ -96,7 +102,9 @@ export async function freeSlug(slug: string, id: string | null) {
 }
 
 export async function createPost(input: PostInput) {
-  await db()`INSERT INTO posts ${db()({ id: randomUUID(), ...toColumns(input) })}`;
+  const id = randomUUID();
+  await db()`INSERT INTO posts ${db()({ id, ...toColumns(input) })}`;
+  return id;
 }
 
 /** Returns the previous version (to clean up replaced files) or null if the article doesn't exist. */
@@ -123,12 +131,6 @@ export async function deletePost(id: string) {
 /** Published articles, newest first; the starter articles until one is published. */
 export const getArticles = cache(async (): Promise<Article[]> => {
   if (!isDatabaseConfigured()) return starterArticles;
-  try {
-    const posts = (await listPosts()).filter((post) => post.published);
-    return posts.length > 0 ? posts : starterArticles;
-  } catch (error) {
-    console.error("[posts] Could not read the articles.", error);
-    if (process.env.NEXT_PHASE === "phase-production-build") return starterArticles;
-    throw error;
-  }
+  const posts = await readForSite("posts", async () => (await listPosts()).filter((post) => post.published));
+  return posts.length > 0 ? posts : starterArticles;
 });

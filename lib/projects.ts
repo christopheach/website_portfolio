@@ -2,7 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import { db, isDatabaseConfigured } from "@/lib/db";
+import { db, isDatabaseConfigured, readForSite } from "@/lib/db";
 import type { GalleryMedia, Project, ProjectInput } from "@/types/project";
 
 /**
@@ -68,7 +68,7 @@ function fromRow(row: ProjectRow): Project {
     duration: row.duration ?? undefined,
     href: row.href ?? undefined,
     year: row.year ?? undefined,
-    // A build can run before `db:migrate` has added these columns.
+    // The site can run before `db:migrate` has added these columns.
     description: row.description ?? "",
     gallery: row.gallery ?? [],
     published: row.published,
@@ -138,27 +138,21 @@ export async function deleteProject(id: string) {
   return row ? fromRow(row) : null;
 }
 
-/** Swaps a project with its neighbour in the display order. */
-export async function moveProject(id: string, direction: "up" | "down") {
-  return db().begin(async (sql) => {
+/** Saves the display order. Projects missing from `ids` (added meanwhile in another tab) go first, like any new project. */
+export async function reorderProjects(ids: string[]) {
+  await db().begin(async (sql) => {
     // Lock the whole ordering so concurrent moves can't interleave.
-    const rows = await sql<{ id: string; position: number }[]>`
-      SELECT id, position FROM projects ORDER BY position, created_at DESC FOR UPDATE
-    `;
-    const from = rows.findIndex((row) => row.id === id);
-    const to = direction === "up" ? from - 1 : from + 1;
-    if (from === -1 || to < 0 || to >= rows.length) return false;
-
-    // Renumber the list densely so swapping two rows always changes the order (even after ties).
-    const order = rows.map((row) => row.id);
-    [order[from], order[to]] = [order[to], order[from]];
-    const values = order.map((rowId, index) => [rowId, index] as const);
+    const rows = await sql<{ id: string }[]>`SELECT id FROM projects ORDER BY position, created_at DESC FOR UPDATE`;
+    const current = rows.map((row) => row.id);
+    const wanted = [...new Set(ids)].filter((id) => current.includes(id));
+    const order = [...current.filter((id) => !wanted.includes(id)), ...wanted];
+    if (order.length === 0) return;
+    const values = order.map((id, index) => [id, index] as const);
     await sql`
       UPDATE projects SET position = v.position::int
       FROM (VALUES ${sql(values)}) AS v(id, position)
       WHERE projects.id = v.id::uuid
     `;
-    return true;
   });
 }
 
@@ -168,13 +162,8 @@ export async function getPublishedProjects(): Promise<Project[] | null> {
     console.warn("[projects] DATABASE_URL is not set: showing the sample projects.");
     return null;
   }
-  try {
+  return readForSite("projects", async () => {
     const rows = await db()<ProjectRow[]>`SELECT * FROM projects WHERE published ORDER BY position, created_at DESC`;
     return rows.length > 0 ? rows.map(fromRow) : null;
-  } catch (error) {
-    console.error("[projects] Could not read the projects.", error);
-    // Keep the last good version of a page on refresh; only a build without a database shows the samples.
-    if (process.env.NEXT_PHASE === "phase-production-build") return null;
-    throw error;
-  }
+  });
 }

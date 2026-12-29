@@ -11,40 +11,38 @@ import {
 } from "@/lib/site-content";
 import { ContentEditor } from "@/components/admin/content-editor";
 import { ResetSectionButton } from "@/components/admin/reset-section-button";
+import { PageHead, SiteButton } from "@/components/admin/ui";
 
-type Params = { params: Promise<{ section: string }> };
+type Props = { params: Promise<{ section: string }>; searchParams: Promise<{ reset?: string }> };
 
-export async function generateMetadata({ params }: Params): Promise<Metadata> {
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const section = getEditableSection((await params).section);
   return { title: section ? `Contenu : ${section.label}` : "Contenu" };
 }
 
-export default async function EditContentPage({ params }: Params) {
+export default async function EditContentPage({ params, searchParams }: Props) {
   const section = getEditableSection((await params).section);
   if (!section) notFound();
 
-  const [content, edited] = await Promise.all([getContent(), listEditedSections()]);
-  const updatedAt = edited.get(section.key);
+  const [{ reset }, content, edited] = await Promise.all([searchParams, getContent(), listEditedSections()]);
   // Passing the default through sanitizeSection fills optional fields (e.g. a badge only one plan has) with "".
   const current = sanitizeSection(section.key, content[section.key]);
   const template = getDefaultSection(section.key);
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-medium tracking-tight">{section.label}</h1>
-          <p className="text-sm text-muted-foreground">{section.description}</p>
-        </div>
-        {updatedAt && <ResetSectionButton action={resetSiteContent.bind(null, section.key)} label={section.label} />}
-      </div>
+    <>
+      <PageHead title={section.label} text={section.description} back={{ href: "/admin/content", label: "Contenu" }}>
+        {edited.has(section.key) && <ResetSectionButton action={resetSiteContent.bind(null, section.key)} label={section.label} />}
+        <SiteButton href={section.page} />
+      </PageHead>
       <ContentEditor
-        key={updatedAt?.toISOString() ?? "default"}
+        // Only a reset starts the editor again: after a save, open groups and the confirmation stay in place.
+        key={reset}
         sectionKey={section.key}
         initialValue={current as never}
         template={template as never}
         hiddenKeys={"hiddenKeys" in section ? section.hiddenKeys : undefined}
       />
-    </div>
+    </>
   );
 }

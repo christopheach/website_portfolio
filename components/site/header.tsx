@@ -63,7 +63,7 @@ export function Header({ siteName, homeLabel, links, latest, menu, email, social
           className="flex items-center px-4 focus-visible:-outline-offset-4! tab:border-r tab:border-line tab:px-5 desk:px-6"
         >
           <img
-            src="/logo-studio-cabines.svg"
+            src="/logo-studio-cabines-white.svg"
             alt={siteName}
             width={3181}
             height={1543}

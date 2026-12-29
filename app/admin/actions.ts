@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 
 import { createSession, destroySession, isPasswordValid, requireAdmin } from "@/lib/auth";
 import { isDatabaseConfigured } from "@/lib/db";
-import { createProject, deleteProject, moveProject, toggleProjectPublished, updateProject } from "@/lib/projects";
+import { createProject, deleteProject, reorderProjects, toggleProjectPublished, updateProject } from "@/lib/projects";
 import { createPost, deletePost, freeSlug, togglePostPublished, updatePost } from "@/lib/posts";
 import { slugify } from "@/lib/slug";
 import { getEditableSection, resetSection, saveSection } from "@/lib/site-content";
@@ -16,6 +16,8 @@ import type { PostInput } from "@/types/post";
 import type { GalleryMedia, ProjectInput } from "@/types/project";
 
 export type FormState = { error?: string; fieldErrors?: Partial<Record<string, string>> };
+
+const SAVE_FAILED = "L'enregistrement a échoué. Rien n'est perdu : réessayez dans un instant.";
 
 /* ------------------------------------------------------------------ */
 /* Session                                                             */
@@ -146,37 +148,48 @@ export async function saveProject(id: string | null, _state: FormState, formData
   const { input, fieldErrors } = parseProject(formData);
   if (!input) return { error: "Corrigez les champs indiqués.", fieldErrors };
 
-  if (id) {
-    const previous = await updateProject(id, input);
-    if (!previous) return { error: "Ce projet n'existe plus." };
-    // Remove images that were replaced so Zipline doesn't fill up with orphans.
-    await deleteFromZiplineQuietly([
-      previous.cover.fileId !== input.cover.fileId ? previous.cover.fileId : undefined,
-      previous.client.avatar?.fileId !== input.client.avatar?.fileId ? previous.client.avatar?.fileId : undefined,
-      ...droppedFiles(previous.gallery, input.gallery),
-    ]);
-  } else {
-    await createProject(input);
+  let savedId = id;
+  try {
+    if (id) {
+      const previous = await updateProject(id, input);
+      if (!previous) return { error: "Ce projet n'existe plus." };
+      // Remove images that were replaced so Zipline doesn't fill up with orphans.
+      await deleteFromZiplineQuietly([
+        previous.cover.fileId !== input.cover.fileId ? previous.cover.fileId : undefined,
+        previous.client.avatar?.fileId !== input.client.avatar?.fileId ? previous.client.avatar?.fileId : undefined,
+        ...droppedFiles(previous.gallery, input.gallery),
+      ]);
+    } else {
+      savedId = (await createProject(input)).id;
+    }
+  } catch (error) {
+    // Returning (not throwing) keeps what was typed on screen.
+    console.error("[admin/projects]", error);
+    return { error: SAVE_FAILED };
   }
 
   revalidatePath("/", "layout");
-  redirect("/admin");
+  redirect(`/admin/projects?saved=${savedId}`);
 }
 
 export async function removeProject(id: string) {
   await requireAdmin();
   const removed = await deleteProject(id);
-  if (removed) await deleteFromZiplineQuietly([
+  if (removed) {
+    await deleteFromZiplineQuietly([
       removed.cover.fileId,
       removed.client.avatar?.fileId,
       ...removed.gallery.map((item) => item.fileId),
     ]);
+  }
   revalidatePath("/", "layout");
 }
 
-export async function reorderProject(id: string, direction: "up" | "down") {
+/** Every project id, in the wanted order. */
+export async function saveProjectOrder(ids: string[]) {
   await requireAdmin();
-  await moveProject(id, direction);
+  if (!Array.isArray(ids)) return;
+  await reorderProjects(ids);
   revalidatePath("/", "layout");
 }
 
@@ -218,31 +231,36 @@ export async function savePost(id: string | null, _state: FormState, formData: F
   if (!gallery) fieldErrors.gallery = "Photos invalides, renvoyez-les.";
   if (!gallery || Object.keys(fieldErrors).length > 0) return { error: "Corrigez les champs indiqués.", fieldErrors };
 
-  const input: PostInput = {
-    slug: await freeSlug(slugify(title), id),
-    title,
-    category,
-    excerpt,
-    body,
-    date,
-    cover: { url: coverUrl, fileId: text("coverFileId") || undefined, alt: text("coverAlt") || title },
-    gallery,
-    published: formData.get("published") === "on",
-  };
-
-  if (id) {
-    const previous = await updatePost(id, input);
-    if (!previous) return { error: "Cet article n'existe plus." };
-    await deleteFromZiplineQuietly([
-      previous.cover.fileId !== input.cover.fileId ? previous.cover.fileId : undefined,
-      ...droppedFiles(previous.gallery, gallery),
-    ]);
-  } else {
-    await createPost(input);
+  let savedId = id;
+  try {
+    const input: PostInput = {
+      slug: await freeSlug(slugify(title), id),
+      title,
+      category,
+      excerpt,
+      body,
+      date,
+      cover: { url: coverUrl, fileId: text("coverFileId") || undefined, alt: text("coverAlt") || title },
+      gallery,
+      published: formData.get("published") === "on",
+    };
+    if (id) {
+      const previous = await updatePost(id, input);
+      if (!previous) return { error: "Cet article n'existe plus." };
+      await deleteFromZiplineQuietly([
+        previous.cover.fileId !== input.cover.fileId ? previous.cover.fileId : undefined,
+        ...droppedFiles(previous.gallery, gallery),
+      ]);
+    } else {
+      savedId = await createPost(input);
+    }
+  } catch (error) {
+    console.error("[admin/journal]", error);
+    return { error: SAVE_FAILED };
   }
 
   revalidatePath("/", "layout");
-  redirect("/admin/journal");
+  redirect(`/admin/journal?saved=${savedId}`);
 }
 
 export async function removePost(id: string) {
@@ -277,14 +295,24 @@ export async function saveSiteContent(sectionKey: string, json: string): Promise
     return { error: "Contenu illisible, rechargez la page." };
   }
 
+  const videos = section.key === "featured" ? (value as { items?: { title?: string; videoSrc?: string }[] } | null)?.items : undefined;
+  for (const item of Array.isArray(videos) ? videos : []) {
+    const link = item?.videoSrc;
+    if (typeof link !== "string" || !link || link.startsWith("/") || isZiplineUrl(link)) continue;
+    const embed = getVideoEmbed(link);
+    if (!embed || (embed.kind === "iframe" && embed.provider !== "youtube")) {
+      return { error: `Lien vidéo non reconnu${item.title ? ` pour « ${item.title} »` : ""} : utilisez un lien YouTube ou un fichier .mp4.` };
+    }
+  }
+
   try {
     await saveSection(section.key, value);
   } catch (error) {
     console.error("[admin/content]", error);
-    return { error: "L'enregistrement a échoué. Réessayez." };
+    return { error: SAVE_FAILED };
   }
 
-  // "layout" also refreshes the share image (/opengraph-image) and the backoffice lists.
+  // Refreshes the backoffice lists and the pages kept by the router of this browser.
   revalidatePath("/", "layout");
   return { savedAt: Date.now() };
 }
@@ -295,5 +323,6 @@ export async function resetSiteContent(sectionKey: string) {
   if (!section) return;
   await resetSection(section.key);
   revalidatePath("/", "layout");
-  redirect(`/admin/content/${section.key}`);
+  // A new address each time makes the editor start again from the original content.
+  redirect(`/admin/content/${section.key}?reset=${Date.now()}`);
 }

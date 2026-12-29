@@ -3,10 +3,19 @@ import "server-only";
 import { cache } from "react";
 
 import { getDictionary } from "@/content";
+import { BOOKING_EMAILS_ENABLED } from "@/config/booking";
 import mediaManifest from "@/config/media-manifest.json";
 import { conform, isObject, type ConformOptions } from "@/lib/content-shape";
-import { db, isDatabaseConfigured } from "@/lib/db";
+import { db, isDatabaseConfigured, readForSite } from "@/lib/db";
 import type { Dictionary } from "@/types/content";
+
+/** The content screen lists the sections by page of the site. */
+export const SECTION_GROUPS = {
+  home: "Page d'accueil",
+  about: "Page À propos",
+  contact: "Page Contact",
+  site: "Tout le site",
+} as const;
 
 /**
  * Site sections editable from the backoffice (/admin/content).
@@ -16,47 +25,71 @@ import type { Dictionary } from "@/types/content";
 export const EDITABLE_SECTIONS = [
   {
     key: "hero",
-    label: "Accueil",
+    group: "home",
+    page: "/",
+    label: "Haut de page",
     description: "Photo du haut de page et phrase qui défile.",
     hiddenKeys: ["availability", "description", "primaryCta", "secondaryCta", "proof", "viewfinder"],
   },
   {
     key: "featured",
+    group: "home",
+    page: "/",
     label: "Vidéos à la une",
     description: "Les projets vidéo affichés en premier : vidéo, titre, client, année et texte de leur page.",
     hiddenKeys: ["items.eyebrow", "items.cta"],
   },
   {
     key: "about",
+    group: "about",
+    page: "/a-propos",
     label: "Présentation",
     description: "Votre présentation et votre portrait, sur l'accueil et la page À propos.",
     hiddenKeys: ["title", "name", "role", "cta"],
   },
   {
     key: "work",
+    group: "site",
+    page: "/projets",
     label: "Projets (textes)",
     description: "Titre et libellés des projets. Les projets eux-mêmes se gèrent dans l'onglet Projets.",
     hiddenKeys: ["items", "eyebrow", "description", "filterLabel", "verifiedLabel", "filmLabel", "viewLabel", "openLabel", "playLabel", "closeLabel", "loadingLabel"],
   },
   {
     key: "process",
+    group: "about",
+    page: "/a-propos",
     label: "Méthode",
     description: "Les étapes de travail de la page À propos.",
   },
   {
     key: "services",
+    group: "about",
+    page: "/a-propos#services",
     label: "Services",
     description: "Les prestations de la page À propos.",
     hiddenKeys: ["eyebrow", "title", "items.cta", "items.media"],
   },
-  { key: "clients", label: "Clients", description: "Le mur de logos de l'accueil.", hiddenKeys: ["label"] },
-  { key: "booking", label: "Réservation", description: "Le calendrier, les créneaux et le message envoyé par e-mail." },
-  { key: "faq", label: "FAQ", description: "Les questions fréquentes de la page Contact.", hiddenKeys: ["eyebrow"] },
-  { key: "pages", label: "Titres et libellés", description: "Les grands titres, boutons et petits textes de chaque page." },
-  { key: "navigation", label: "Menu", description: "Les liens du menu.", hiddenKeys: ["cta"] },
-  { key: "footer", label: "Pied de page", description: "La ligne de copyright.", hiddenKeys: ["tagline", "links", "backToTop"] },
+  { key: "clients", group: "home", page: "/", label: "Clients", description: "Le mur de logos de l'accueil.", hiddenKeys: ["label"] },
+  {
+    key: "booking",
+    group: "contact",
+    page: "/contact",
+    label: "Réservation",
+    description: "Le calendrier, les créneaux et le message envoyé par e-mail.",
+    // The form texts only show when bookings are sent by the site itself (config/booking.ts).
+    hiddenKeys: ["emailLabel", "followLabel", ...(BOOKING_EMAILS_ENABLED ? [] : ["calendar.form"])],
+  },
+  { key: "faq", group: "contact", page: "/contact#faq", label: "FAQ", description: "Les questions fréquentes de la page Contact.", hiddenKeys: ["eyebrow"] },
+  { key: "pages", group: "site", page: "/", label: "Titres et libellés", description: "Les grands titres, boutons et petits textes de chaque page." },
+  { key: "navigation", group: "site", page: "/", label: "Menu", description: "Les liens du menu.", hiddenKeys: ["cta"] },
+  { key: "footer", group: "site", page: "/", label: "Pied de page", description: "La ligne de copyright.", hiddenKeys: ["tagline", "links", "backToTop"] },
 ] as const satisfies readonly {
   key: keyof Dictionary;
+  /** Heading it is listed under. */
+  group: keyof typeof SECTION_GROUPS;
+  /** Where to see it on the site. */
+  page: string;
   label: string;
   description: string;
   /** Fields the site does not show. "items.media" = the `media` of every item. */
@@ -122,19 +155,13 @@ export function sanitizeSection<K extends EditableSection>(key: K, value: unknow
 
 async function readRows(): Promise<Row[]> {
   if (!isDatabaseConfigured()) return [];
-  try {
-    return await db()<Row[]>`SELECT section, data, updated_at FROM site_content`;
-  } catch (error) {
-    // The site keeps working with its default content if the database is down or not migrated yet.
-    console.error("[site-content] Could not read edited content, using the defaults.", error);
-    return [];
-  }
+  return db()<Row[]>`SELECT section, data, updated_at FROM site_content`;
 }
 
-/** Site content with the backoffice edits applied. Cached per request. */
+/** Site content with the backoffice edits applied. Read once per request. */
 export const getContent = cache(async (): Promise<Dictionary> => {
   const dictionary = { ...getDictionary() };
-  for (const row of await readRows()) {
+  for (const row of await readForSite("content", readRows)) {
     const section = getEditableSection(row.section);
     if (section) (dictionary as Record<string, unknown>)[section.key] = updateLinks(sanitizeSection(section.key, row.data));
   }
